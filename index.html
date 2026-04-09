@@ -1,0 +1,3018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Motors — Premium Pre-Owned. Reimagined.</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --black: #000000;
+            --white: #FFFFFF;
+            --red: #C8102E;
+            --gray: #555;
+            --gray-light: #999;
+            --gray-faint: #1a1a1a;
+            --font-display: 'Playfair Display', serif;
+            --font-mono: 'DM Mono', monospace;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--black);
+            color: var(--white);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { text-decoration: none; color: inherit; }
+
+        /* ═══════════ FILM GRAIN ═══════════ */
+        .grain {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0.035;
+        }
+        .grain svg { width: 100%; height: 100%; }
+
+        /* ═══════════ HERO — CINEMATIC REVEAL ═══════════ */
+        .hero {
+            position: relative;
+            height: 100vh;
+            min-height: 700px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: var(--black);
+            perspective: 1200px;
+        }
+
+        .hero.fade-out {
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+        /* Stage 1: Branding */
+        .hero-branding {
+            position: absolute;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        .hero-branding.active { opacity: 1; }
+        .hero-branding.exit { opacity: 0; transition: opacity 0.6s ease; }
+
+        .hero-branding-name {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 300;
+            letter-spacing: 16px;
+            text-transform: uppercase;
+            color: var(--white);
+        }
+
+        .hero-branding-line {
+            width: 60px;
+            height: 1px;
+            background: var(--red);
+        }
+
+        .hero-branding-sub {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: var(--gray-light);
+        }
+
+        /* 3D Canvas */
+        #heroCanvas {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        #heroCanvas.visible { opacity: 1; }
+        #heroCanvas.dimmed { filter: brightness(0.4); transition: filter 1s ease; }
+
+        /* Text overlays for each stage */
+        .hero-stage-text {
+            position: absolute;
+            z-index: 4;
+            opacity: 0;
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        .hero-stage-text.active { opacity: 1; pointer-events: auto; }
+
+        /* Stage 2 text */
+        .hero-text-s2 {
+            bottom: 12%;
+            left: 8vw;
+            transform: translateY(30px);
+        }
+        .hero-text-s2.active { transform: translateY(0); }
+
+        .hero-text-s2 .hero-title-main {
+            font-family: var(--font-display);
+            font-size: clamp(3.5rem, 10vw, 9rem);
+            font-weight: 300;
+            line-height: 0.9;
+            letter-spacing: -0.02em;
+        }
+        .hero-text-s2 .hero-title-main span { display: block; }
+        .hero-text-s2 .hero-title-main .outline {
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--red);
+        }
+
+        /* Stage 3 text */
+        .hero-text-s3 {
+            right: 8vw;
+            top: 50%;
+            transform: translate(30px, -50%);
+            text-align: right;
+            max-width: 380px;
+        }
+        .hero-text-s3.active { transform: translate(0, -50%); }
+
+        .hero-text-s3 .stage-label {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: var(--red);
+            margin-bottom: 16px;
+        }
+        .hero-text-s3 .stage-headline {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 300;
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+        .hero-text-s3 .stage-desc {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 300;
+            color: var(--gray-light);
+            line-height: 1.8;
+        }
+
+        /* Stage 4 text */
+        .hero-text-s4 {
+            left: 8vw;
+            top: 50%;
+            transform: translate(-30px, -50%);
+            max-width: 400px;
+        }
+        .hero-text-s4.active { transform: translate(0, -50%); }
+
+        .hero-text-s4 .stage-label {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: var(--red);
+            margin-bottom: 16px;
+        }
+        .hero-text-s4 .stage-headline {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 300;
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+        .hero-text-s4 .stage-desc {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 300;
+            color: var(--gray-light);
+            line-height: 1.8;
+        }
+
+        /* Final state: titles + CTAs */
+        .hero-final {
+            position: absolute;
+            z-index: 6;
+            left: 8vw;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        .hero-final.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+        .hero-final .hero-line1 {
+            font-family: var(--font-display);
+            font-size: clamp(5rem, 13vw, 14rem);
+            font-weight: 300;
+            line-height: 0.85;
+            letter-spacing: -0.02em;
+            color: var(--white);
+        }
+        .hero-final .hero-line2 {
+            font-family: var(--font-display);
+            font-size: clamp(5rem, 13vw, 14rem);
+            font-weight: 300;
+            line-height: 0.85;
+            letter-spacing: -0.02em;
+            color: transparent;
+            -webkit-text-stroke: 2px var(--red);
+        }
+        .hero-final .hero-sub {
+            font-family: var(--font-mono);
+            font-size: clamp(0.65rem, 1vw, 0.85rem);
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--gray-light);
+            margin-top: 36px;
+        }
+        .hero-final .hero-ctas {
+            display: flex;
+            gap: 2px;
+            margin-top: 48px;
+        }
+
+        .hero-btn {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 16px 36px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-block;
+        }
+        .hero-btn--inventory {
+            background: transparent;
+            color: var(--white);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .hero-btn--inventory:hover { background: var(--white); color: var(--black); border-color: var(--white); }
+        .hero-btn--book { background: var(--white); color: var(--black); }
+        .hero-btn--book:hover { background: var(--red); color: var(--white); }
+
+        .skip-btn {
+            position: absolute;
+            top: 24px;
+            right: 28px;
+            z-index: 10;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.35);
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        .skip-btn:hover { color: rgba(255,255,255,0.8); }
+        .skip-btn.hidden { display: none; }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 7;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        .scroll-indicator.visible { opacity: 1; }
+
+        .scroll-dot {
+            width: 4px; height: 4px;
+            background: var(--white);
+            border-radius: 50%;
+            animation: scrollDotMove 2s ease-in-out infinite;
+        }
+        .scroll-line {
+            width: 1px; height: 48px;
+            background: linear-gradient(to bottom, var(--white), transparent);
+            margin-top: 4px;
+        }
+        @keyframes scrollDotMove {
+            0% { transform: translateY(0); opacity: 1; }
+            80% { transform: translateY(52px); opacity: 0; }
+            81% { transform: translateY(0); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Ambient glow behind car */
+        .hero-glow {
+            position: absolute;
+            z-index: 2;
+            width: 60vw; height: 60vw;
+            max-width: 700px; max-height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(200,16,46,0.08) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 1.5s ease;
+            pointer-events: none;
+        }
+        .hero-glow.active { opacity: 1; }
+
+        /* ═══════════ STICKY NAVBAR ═══════════ */
+        .navbar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            padding: 0 5vw;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            transform: translateY(-100%);
+            opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+        }
+        .navbar.visible { transform: translateY(0); opacity: 1; }
+
+        .nav-logo {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            list-style: none;
+        }
+        .nav-links a {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--gray-light);
+            transition: color 0.3s ease;
+        }
+        .nav-links a:hover { color: var(--white); }
+
+        .nav-book {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 500;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--red);
+            padding: 8px 20px;
+            border: 1px solid var(--red);
+            transition: all 0.2s ease;
+        }
+        .nav-book:hover { background: var(--red); color: var(--white); }
+
+        .mobile-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .mobile-toggle span { width: 22px; height: 1px; background: var(--white); }
+
+        /* ═══════════ SECTIONS ═══════════ */
+        .section { padding: 140px 8vw; }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+        .reveal-d1 { transition-delay: 0.15s; }
+        .reveal-d2 { transition-delay: 0.3s; }
+        .reveal-d3 { transition-delay: 0.45s; }
+
+        /* ═══════════ STATS ═══════════ */
+        .stats {
+            padding: 32px 8vw;
+            border-top: 1px solid rgba(255,255,255,0.15);
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+        .stats-row { display: flex; align-items: center; }
+        .stat { flex: 1; text-align: center; position: relative; }
+        .stat:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: 0; top: 15%; height: 70%;
+            width: 1px;
+            background: rgba(255,255,255,0.08);
+        }
+        .stat-num {
+            font-family: var(--font-display);
+            font-size: clamp(1.8rem, 5vw, 3.5rem);
+            font-weight: 700;
+            line-height: 1;
+        }
+        .stat-num .red { color: var(--red); }
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: 0.58rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gray);
+            margin-top: 6px;
+        }
+
+        /* ═══════════ COLLECTION ═══════════ */
+        /* ═══════════ COLLECTION TEASER (main page) ═══════════ */
+        .collection-teaser {
+            padding: 80px 8vw;
+            text-align: center;
+        }
+        .collection-teaser-title {
+            font-family: var(--font-display);
+            font-style: italic;
+            font-size: clamp(2.5rem, 6vw, 6rem);
+            font-weight: 300;
+            line-height: 1;
+            margin-bottom: 16px;
+        }
+        .collection-teaser-line {
+            width: 200px; height: 1px;
+            background: rgba(255,255,255,0.15);
+            margin: 24px auto;
+        }
+        .collection-teaser-sub {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 300;
+            color: var(--gray-light);
+            letter-spacing: 1px;
+            margin-bottom: 40px;
+            line-height: 1.8;
+        }
+        .collection-teaser-count {
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 8vw, 5rem);
+            font-weight: 700;
+            color: var(--white);
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .collection-teaser-count .red { color: var(--red); }
+        .collection-teaser-label {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--gray);
+            margin-bottom: 40px;
+        }
+
+        .open-inventory-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 400;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--white);
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 20px 52px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .open-inventory-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--red);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 0;
+        }
+        .open-inventory-btn:hover::before { transform: scaleX(1); }
+        .open-inventory-btn:hover { border-color: var(--red); }
+        .open-inventory-btn span { position: relative; z-index: 1; }
+        .open-inventory-btn .arrow {
+            position: relative; z-index: 1;
+            transition: transform 0.3s ease;
+        }
+        .open-inventory-btn:hover .arrow { transform: translateX(4px); }
+
+        /* ═══════════ INVENTORY PANEL (fullscreen overlay) ═══════════ */
+        .inventory-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            background: var(--black);
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .inventory-panel.open {
+            transform: translateY(0);
+        }
+
+        .inventory-panel-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding: 0 5vw;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .inventory-panel-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+        }
+        .inventory-panel-close {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 400;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gray-light);
+            background: none;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .inventory-panel-close:hover {
+            color: var(--white);
+            border-color: var(--red);
+        }
+
+        .inventory-panel-body {
+            padding: 40px 8vw 80px;
+        }
+
+        .collection { padding: 0; }
+        .collection-header { margin-bottom: 40px; }
+        .collection-title {
+            font-family: var(--font-display);
+            font-style: italic;
+            font-size: clamp(2.5rem, 6vw, 6rem);
+            font-weight: 300;
+            line-height: 1;
+        }
+        .collection-line {
+            width: 200px; height: 1px;
+            background: rgba(255,255,255,0.15);
+            margin-top: 28px;
+        }
+
+        /* Filter System */
+        .filter-system { margin-bottom: 40px; }
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .filter-dropdown { position: relative; }
+        .filter-dropdown select {
+            width: 100%;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+            padding: 14px 40px 14px 16px;
+            background: #0a0a0a;
+            color: var(--white);
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            outline: none;
+        }
+        .filter-dropdown select:focus { border-color: var(--red); }
+        .filter-dropdown select:hover { border-color: rgba(255,255,255,0.3); }
+        .filter-dropdown::after {
+            content: '\25BE';
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-light);
+            pointer-events: none;
+            font-size: 0.8rem;
+        }
+        .filter-dropdown select option {
+            background: #0a0a0a;
+            color: var(--white);
+            padding: 8px;
+        }
+        .filter-results {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gray);
+            margin-top: 16px;
+        }
+
+        .car-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3px;
+        }
+        .car-card {
+            position: relative;
+            overflow: hidden;
+            background: var(--black);
+            border: 1px solid transparent;
+            transition: border-color 0.4s ease;
+            cursor: pointer;
+        }
+        .car-card:hover { border-color: rgba(255,255,255,0.15); }
+        .car-card.hidden-card { display: none; }
+
+        .car-card-img {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            overflow: hidden;
+        }
+        .car-card-img img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .car-card:hover .car-card-img img { transform: scale(1.04); }
+        .car-card-img::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, var(--black) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .car-card-info { padding: 24px 24px 8px; position: relative; }
+        .car-card-info::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 24px;
+            width: 0; height: 1px;
+            background: var(--red);
+            transition: width 0.3s ease;
+        }
+        .car-card:hover .car-card-info::before { width: calc(100% - 48px); }
+
+        .car-card-name {
+            font-family: var(--font-display);
+            font-size: 1.4rem;
+            font-weight: 400;
+            margin-bottom: 6px;
+            padding-top: 12px;
+        }
+        .car-card-meta {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 300;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .car-card-price {
+            font-family: var(--font-mono);
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--white);
+            transition: color 0.3s ease;
+        }
+        .car-card:hover .car-card-price { color: var(--red); }
+
+        .car-card-cta {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            font-weight: 400;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--white);
+            padding: 0 24px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transition: max-height 0.4s ease, opacity 0.3s ease;
+        }
+        .car-card:hover .car-card-cta { max-height: 36px; opacity: 1; margin-top: 8px; }
+        .car-card-cta span {
+            display: inline-block;
+            transform: translateY(16px);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .car-card:hover .car-card-cta span { transform: translateY(0); }
+
+        /* ═══════════ VEHICLE MODAL ═══════════ */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 10000;
+            background: rgba(0,0,0,0.97);
+            display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+
+        .modal-close {
+            position: absolute; top: 28px; right: 36px;
+            font-family: var(--font-display); font-size: 2.5rem; font-weight: 300;
+            color: var(--white); background: none; border: none; cursor: pointer;
+            line-height: 1; transition: color 0.2s ease; z-index: 10;
+        }
+        .modal-close:hover { color: var(--red); }
+
+        .modal-inner {
+            display: grid; grid-template-columns: 1.1fr 1fr;
+            width: 92vw; max-width: 1200px; max-height: 90vh; overflow-y: auto;
+            transform: scale(0.95); opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+        .modal-overlay.active .modal-inner { transform: scale(1); opacity: 1; }
+
+        .modal-image { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+        .modal-gallery { position: relative; flex: 1; }
+        .modal-gallery-main { width: 100%; height: 100%; object-fit: cover; min-height: 400px; display: block; }
+        .modal-gallery-nav {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            background: rgba(0,0,0,0.6); color: white; border: none;
+            width: 40px; height: 40px; cursor: pointer; font-size: 1.2rem;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s; z-index: 2;
+        }
+        .modal-gallery-nav:hover { background: var(--red); }
+        .modal-gallery-prev { left: 12px; }
+        .modal-gallery-next { right: 12px; }
+        .modal-thumbs {
+            display: flex; gap: 4px; padding: 8px 12px;
+            background: rgba(0,0,0,0.8);
+        }
+        .modal-thumb {
+            width: 60px; height: 40px; object-fit: cover;
+            cursor: pointer; opacity: 0.5; transition: opacity 0.2s;
+            border: 1px solid transparent;
+        }
+        .modal-thumb.active { opacity: 1; border-color: var(--red); }
+
+        .modal-details { padding: 52px 48px; display: flex; flex-direction: column; justify-content: center; }
+
+        .modal-label {
+            font-family: var(--font-mono); font-size: 0.6rem; font-weight: 500;
+            letter-spacing: 4px; text-transform: uppercase; color: var(--red); margin-bottom: 12px;
+        }
+        .modal-car-name {
+            font-family: var(--font-display); font-size: clamp(2rem, 3.5vw, 3.5rem);
+            font-weight: 300; line-height: 1.1; margin-bottom: 12px;
+        }
+        .modal-price {
+            font-family: var(--font-mono); font-size: 2rem; font-weight: 400;
+            color: var(--white); margin-bottom: 24px;
+        }
+        .modal-divider { width: 100%; height: 1px; background: rgba(255,255,255,0.1); margin: 20px 0; }
+
+        .modal-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+        .modal-spec-item { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 300; }
+        .modal-spec-label { color: var(--gray); letter-spacing: 1px; margin-bottom: 2px; }
+        .modal-spec-value { color: var(--white); }
+
+        .modal-features { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+        .modal-feature {
+            font-family: var(--font-mono); font-size: 0.7rem; font-weight: 300;
+            color: var(--gray-light); display: flex; align-items: center; gap: 8px;
+        }
+        .modal-feature::before { content: '\2713'; color: var(--red); font-size: 0.65rem; }
+
+        .modal-buttons { display: flex; gap: 2px; margin-top: 28px; }
+        .modal-btn-primary {
+            flex: 1; padding: 16px 24px;
+            font-family: var(--font-mono); font-size: 0.65rem; font-weight: 500;
+            letter-spacing: 3px; text-transform: uppercase;
+            background: var(--red); color: var(--white); border: none;
+            cursor: pointer; text-align: center; transition: all 0.2s ease;
+        }
+        .modal-btn-primary:hover { background: #a00d24; }
+        .modal-btn-secondary {
+            flex: 1; padding: 16px 24px;
+            font-family: var(--font-mono); font-size: 0.65rem; font-weight: 400;
+            letter-spacing: 3px; text-transform: uppercase;
+            background: transparent; color: var(--white);
+            border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer; text-align: center; transition: all 0.2s ease;
+        }
+        .modal-btn-secondary:hover { border-color: var(--white); }
+
+        /* ═══════════ REVIEWS ═══════════ */
+        .reviews-section {
+            padding: 70px 0;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            overflow: hidden;
+        }
+        .reviews-header { padding: 0 8vw; margin-bottom: 52px; }
+        .reviews-title {
+            font-family: var(--font-display); font-style: italic;
+            font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 300;
+            margin-bottom: 20px;
+        }
+        .reviews-title-line { width: 200px; height: 1px; background: var(--red); margin-bottom: 16px; }
+        .reviews-sub {
+            font-family: var(--font-mono); font-size: 0.68rem; font-weight: 300;
+            color: var(--gray-light); letter-spacing: 1px;
+        }
+        .reviews-track-wrapper { overflow: hidden; width: 100%; }
+        .reviews-track {
+            display: flex; gap: 20px; width: max-content;
+            animation: reviewScroll var(--scroll-duration, 80s) linear infinite;
+        }
+        .reviews-track:hover { animation-play-state: paused; }
+        @keyframes reviewScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .review-card {
+            width: 320px; flex-shrink: 0; padding: 28px;
+            background: #0a0a0a; border: 1px solid rgba(255,255,255,0.06);
+            transition: border-color 0.3s ease, filter 0.3s ease;
+        }
+        .review-card:hover { border-color: rgba(255,255,255,0.15); filter: brightness(1.1); }
+
+        .review-google { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .review-google svg { width: 18px; height: 18px; }
+        .review-google-text {
+            font-family: var(--font-mono); font-size: 0.65rem; font-weight: 300;
+            color: var(--gray-light); letter-spacing: 1px;
+        }
+        .review-stars { font-size: 0.8rem; color: #f5c518; letter-spacing: 2px; margin-bottom: 16px; }
+        .review-text {
+            font-family: var(--font-display); font-style: italic;
+            font-size: 0.95rem; line-height: 1.7;
+            color: rgba(255,255,255,0.85); margin-bottom: 20px;
+        }
+        .review-author { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--white); }
+        .review-date {
+            font-family: var(--font-mono); font-size: 0.65rem; font-weight: 300;
+            color: rgba(255,255,255,0.4); margin-top: 4px;
+        }
+
+        /* ═══════════ FINANCING ═══════════ */
+        .financing { padding: 70px 8vw; border-top: 1px solid rgba(255,255,255,0.06); }
+        .financing-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 120px; align-items: start; }
+        .financing-title {
+            font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 4.5rem);
+            font-weight: 300; line-height: 1.1; margin-bottom: 24px;
+        }
+        .financing-sub {
+            font-family: var(--font-mono); font-size: 0.8rem; font-weight: 300;
+            line-height: 2; color: var(--gray-light); margin-bottom: 48px;
+        }
+        .fin-steps { display: flex; flex-direction: column; }
+        .fin-step {
+            display: flex; align-items: flex-start; gap: 28px; padding: 36px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            opacity: 0; transform: translateX(-30px);
+            transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .fin-step.visible { opacity: 1; transform: translateX(0); }
+        .fin-step-num {
+            font-family: var(--font-display); font-size: 3rem; font-weight: 300;
+            color: var(--red); line-height: 1; flex-shrink: 0; width: 48px;
+        }
+        .fin-step h4 { font-family: var(--font-display); font-size: 1.3rem; font-weight: 400; margin-bottom: 6px; }
+        .fin-step p { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 300; color: var(--gray); line-height: 1.8; }
+
+        .financing-cta-box { background: var(--gray-faint); padding: 56px; position: relative; }
+        .financing-cta-box::before { content: ''; position: absolute; top: 0; left: 0; width: 60px; height: 1px; background: var(--red); }
+        .financing-cta-box h3 { font-family: var(--font-display); font-size: 2rem; font-weight: 300; margin-bottom: 16px; }
+        .financing-cta-box p {
+            font-family: var(--font-mono); font-size: 0.78rem; font-weight: 300;
+            color: var(--gray-light); line-height: 2; margin-bottom: 36px;
+        }
+
+        /* ═══════════ WHY US ═══════════ */
+        .why-us { padding: 80px 8vw; border-top: 1px solid rgba(255,255,255,0.06); }
+        .why-header { margin-bottom: 80px; }
+        .why-overline {
+            font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 6px;
+            text-transform: uppercase; color: var(--red); margin-bottom: 24px;
+        }
+        .why-title {
+            font-family: var(--font-display); font-size: clamp(3rem, 7vw, 7rem);
+            font-weight: 300; line-height: 1;
+        }
+        .why-title em { font-style: italic; color: transparent; -webkit-text-stroke: 1.5px var(--red); }
+
+        .why-rows { display: flex; flex-direction: column; }
+        .why-row {
+            display: grid; grid-template-columns: 140px 1fr; gap: 48px; padding: 56px 0;
+            border-top: 1px solid rgba(255,255,255,0.08); align-items: start; transition: all 0.4s ease;
+        }
+        .why-row:last-child { border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .why-row:hover { padding-left: 24px; }
+        .why-row-num {
+            font-family: var(--font-display); font-size: clamp(3rem, 5vw, 5rem); font-weight: 700;
+            color: rgba(200,16,46,0.15); line-height: 1; transition: color 0.4s ease;
+        }
+        .why-row:hover .why-row-num { color: var(--red); }
+        .why-row-content h4 { font-family: var(--font-display); font-size: clamp(1.4rem, 2.5vw, 2rem); font-weight: 400; margin-bottom: 12px; }
+        .why-row-content p { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 300; color: var(--gray-light); line-height: 2; max-width: 600px; }
+
+        /* ═══════════ CTA ═══════════ */
+        .cta-section {
+            padding: 80px 8vw; text-align: center; position: relative;
+            overflow: hidden; border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .cta-section::before {
+            content: ''; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(200, 16, 46, 0.06) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .cta-section .section-label {
+            font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 6px;
+            text-transform: uppercase; color: var(--gray); margin-bottom: 28px;
+        }
+        .cta-headline {
+            font-family: var(--font-display); font-size: clamp(2.5rem, 6vw, 6rem);
+            font-weight: 300; line-height: 1.05; margin-bottom: 24px;
+        }
+        .cta-headline em { font-style: normal; color: transparent; -webkit-text-stroke: 1px var(--red); }
+        .cta-sub {
+            font-family: var(--font-mono); font-size: 0.8rem; font-weight: 300;
+            color: var(--gray-light); margin-bottom: 52px; line-height: 1.8;
+        }
+        .cta-buttons { display: flex; gap: 2px; justify-content: center; }
+
+        .btn-traveling {
+            position: relative; padding: 18px 48px;
+            font-family: var(--font-mono); font-size: 0.7rem; font-weight: 400;
+            letter-spacing: 3px; text-transform: uppercase;
+            color: var(--white); background: transparent; border: none;
+            cursor: pointer; overflow: hidden; display: inline-block;
+        }
+        .btn-traveling::before { content: ''; position: absolute; inset: 0; border: 1px solid rgba(255,255,255,0.1); }
+        .btn-traveling .light {
+            position: absolute; width: 80px; height: 80px;
+            background: radial-gradient(circle, var(--red) 0%, transparent 70%);
+            opacity: 0.6; filter: blur(6px); animation: travelLight 4s linear infinite; pointer-events: none;
+        }
+        @keyframes travelLight {
+            0% { top: -40px; left: -40px; }
+            25% { top: -40px; left: calc(100% - 40px); }
+            50% { top: calc(100% - 40px); left: calc(100% - 40px); }
+            75% { top: calc(100% - 40px); left: -40px; }
+            100% { top: -40px; left: -40px; }
+        }
+        .btn-traveling .light-mask { position: absolute; inset: 1px; background: var(--black); z-index: 1; }
+        .btn-traveling .btn-text { position: relative; z-index: 2; }
+
+        .btn-solid {
+            padding: 18px 48px;
+            font-family: var(--font-mono); font-size: 0.7rem; font-weight: 400;
+            letter-spacing: 3px; text-transform: uppercase;
+            background: var(--white); color: var(--black); border: none;
+            cursor: pointer; transition: all 0.2s ease; display: inline-block;
+        }
+        .btn-solid:hover { background: var(--red); color: var(--white); }
+
+        /* ═══════════ FOOTER ═══════════ */
+        .footer { padding: 60px 8vw 30px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 60px; margin-bottom: 60px; }
+        .footer-brand-name {
+            font-family: var(--font-display); font-size: 1.4rem; font-weight: 300;
+            letter-spacing: 6px; text-transform: uppercase; margin-bottom: 16px;
+        }
+        .footer-brand p { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 300; color: var(--gray); line-height: 2; max-width: 300px; }
+        .footer-col h5 {
+            font-family: var(--font-mono); font-size: 0.6rem; font-weight: 500;
+            letter-spacing: 4px; text-transform: uppercase; color: var(--white); margin-bottom: 24px;
+        }
+        .footer-col ul { list-style: none; }
+        .footer-col li { margin-bottom: 14px; }
+        .footer-col a, .footer-col p {
+            font-family: var(--font-mono); font-size: 0.72rem; font-weight: 300;
+            color: var(--gray); transition: color 0.3s ease; line-height: 1.6;
+        }
+        .footer-col a:hover { color: var(--white); }
+        .footer-bottom {
+            padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.06);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .footer-bottom p { font-family: var(--font-mono); font-size: 0.62rem; font-weight: 300; color: var(--gray); letter-spacing: 2px; }
+        .footer-socials { display: flex; gap: 24px; }
+        .footer-socials a {
+            font-family: var(--font-mono); font-size: 0.6rem; font-weight: 300;
+            letter-spacing: 3px; text-transform: uppercase; color: var(--gray); transition: color 0.3s ease;
+        }
+        .footer-socials a:hover { color: var(--white); }
+
+        .powered-by { text-align: center; padding: 20px 8vw; border-top: 1px solid rgba(255,255,255,0.04); }
+        .powered-by p { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 300; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.2); }
+        .powered-by a { color: var(--red); transition: color 0.3s ease; }
+        .powered-by a:hover { color: var(--white); }
+
+        /* ═══════════ MAP SECTION ═══════════ */
+        .map-section { padding: 100px 8vw; border-top: 1px solid rgba(255,255,255,0.06); }
+        .map-header { text-align: center; margin-bottom: 52px; }
+        .map-overline {
+            font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 6px;
+            text-transform: uppercase; color: var(--red); margin-bottom: 24px;
+        }
+        .map-title {
+            font-family: var(--font-display); font-size: clamp(2.5rem, 5vw, 4.5rem);
+            font-weight: 300; line-height: 1.1; margin-bottom: 16px;
+        }
+        .map-title em { font-style: italic; }
+        .map-sub {
+            font-family: var(--font-mono); font-size: 0.78rem; font-weight: 300;
+            color: var(--gray-light); line-height: 1.8; max-width: 500px; margin: 0 auto;
+        }
+        .map-container { margin-bottom: 48px; overflow: hidden; border: 1px solid rgba(255,255,255,0.06); }
+        .map-container iframe { display: block; }
+        .map-info-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .map-info-card {
+            text-align: center; padding: 36px 24px;
+            background: #0a0a0a; border: 1px solid rgba(255,255,255,0.06);
+            transition: border-color 0.3s ease;
+        }
+        .map-info-card:hover { border-color: rgba(255,255,255,0.15); }
+        .map-info-icon { color: var(--red); font-size: 0.6rem; margin-bottom: 16px; }
+        .map-info-card h4 {
+            font-family: var(--font-display); font-size: 1.2rem; font-weight: 400; margin-bottom: 12px;
+        }
+        .map-info-card p {
+            font-family: var(--font-mono); font-size: 0.72rem; font-weight: 300;
+            color: var(--gray-light); line-height: 1.8;
+        }
+
+        /* ═══════════ MOBILE NAV ═══════════ */
+        .mobile-nav {
+            display: none; position: fixed; inset: 0; z-index: 999;
+            background: var(--black); flex-direction: column; align-items: center; justify-content: center; gap: 40px;
+        }
+        .mobile-nav.active { display: flex; }
+        .mobile-nav a {
+            font-family: var(--font-display); font-size: 2.5rem; font-weight: 300;
+            letter-spacing: 4px; text-transform: uppercase; transition: color 0.3s ease;
+        }
+        .mobile-nav a:hover { color: var(--red); }
+        .mobile-nav-close {
+            position: absolute; top: 24px; right: 28px;
+            font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 3px;
+            text-transform: uppercase; color: var(--gray-light); background: none; border: none; cursor: pointer;
+        }
+
+        /* ═══════════ RESPONSIVE ═══════════ */
+        @media (max-width: 1024px) {
+            .why-row { grid-template-columns: 100px 1fr; gap: 32px; }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links, .nav-book { display: none; }
+            .mobile-toggle { display: flex; }
+            .section { padding: 40px 5vw; }
+
+            .hero { min-height: 100svh; }
+            .hero-branding-name { letter-spacing: 8px; }
+            .hero-text-s2 { left: 5vw; bottom: 10%; }
+            .hero-text-s2 .hero-title-main { font-size: clamp(2.5rem, 12vw, 5rem); }
+            .hero-text-s3 { right: 5vw; max-width: 260px; }
+            .hero-text-s3 .stage-headline { font-size: 1.3rem; }
+            .hero-text-s4 { left: 5vw; max-width: 280px; }
+            .hero-text-s4 .stage-headline { font-size: 1.3rem; }
+            .hero-final { left: 5vw; }
+            .hero-final .hero-line1, .hero-final .hero-line2 { font-size: clamp(3.5rem, 16vw, 6rem); }
+            .hero-final .hero-sub { margin-top: 20px; }
+            .hero-final .hero-ctas { flex-direction: column; gap: 8px; margin-top: 28px; }
+            .hero-btn { text-align: center; padding: 14px 28px; }
+
+            .stats { padding: 20px 5vw; }
+            .stats-row { flex-wrap: wrap; }
+            .stat { flex: 0 0 50%; padding: 16px 0; }
+            .stat::after { display: none; }
+            .stat-num { font-size: clamp(1.4rem, 6vw, 2rem); }
+            .stat-label { font-size: 0.5rem; }
+
+            .collection-teaser { padding: 40px 5vw; }
+            .collection-teaser-sub { font-size: 0.7rem; margin-bottom: 28px; }
+            .open-inventory-btn { padding: 16px 36px; font-size: 0.65rem; letter-spacing: 3px; }
+            .inventory-panel-body { padding: 24px 4vw 60px; }
+            .collection-header { margin-bottom: 20px; }
+            .collection-title { font-size: clamp(1.8rem, 8vw, 3rem); }
+            .collection-line { margin-top: 16px; }
+            .filter-row { grid-template-columns: 1fr 1fr; }
+            .filter-dropdown select { padding: 10px 32px 10px 12px; font-size: 0.65rem; }
+            .car-grid { grid-template-columns: 1fr 1fr; gap: 2px; }
+            .car-card-img { aspect-ratio: 4 / 3; }
+            .car-card-info { padding: 12px 12px 4px; }
+            .car-card-name { font-size: 0.85rem; padding-top: 6px; margin-bottom: 2px; }
+            .car-card-meta { font-size: 0.55rem; margin-bottom: 2px; }
+            .car-card-price { font-size: 0.85rem; }
+            .car-card-cta { display: none; }
+            .car-card-info::before { display: none; }
+
+            .modal-inner { grid-template-columns: 1fr; max-height: 95vh; }
+            .modal-gallery-main { min-height: 200px; max-height: 250px; }
+            .modal-details { padding: 24px 20px; }
+            .modal-buttons { flex-direction: column; }
+            .modal-car-name { font-size: 1.5rem; }
+            .modal-price { font-size: 1.4rem; }
+            .modal-gallery-nav { width: 32px; height: 32px; font-size: 1rem; }
+            .modal-thumb { width: 48px; height: 32px; }
+
+            .map-section { padding: 60px 5vw; }
+            .map-header { margin-bottom: 28px; }
+            .map-title { font-size: clamp(1.8rem, 7vw, 2.5rem); }
+            .map-container iframe { height: 300px !important; }
+            .map-info-row { grid-template-columns: 1fr; gap: 12px; }
+            .map-info-card { padding: 24px 16px; }
+
+            .reviews-section { padding: 40px 0; }
+            .reviews-header { padding: 0 5vw; margin-bottom: 28px; }
+            .reviews-title { font-size: clamp(1.5rem, 6vw, 2rem); margin-bottom: 12px; }
+            .review-card { width: 260px; padding: 20px; }
+            .review-text { font-size: 0.85rem; line-height: 1.6; margin-bottom: 14px; }
+
+            .financing { padding: 40px 5vw; }
+            .financing-layout { grid-template-columns: 1fr; gap: 40px; }
+            .financing-title { font-size: clamp(1.8rem, 7vw, 2.5rem); margin-bottom: 16px; }
+            .financing-sub { margin-bottom: 28px; font-size: 0.72rem; }
+            .fin-step { padding: 24px 0; gap: 16px; }
+            .fin-step-num { font-size: 2rem; width: 36px; }
+            .fin-step h4 { font-size: 1.1rem; }
+            .financing-cta-box { padding: 36px 24px; }
+            .financing-cta-box h3 { font-size: 1.5rem; }
+
+            .why-us { padding: 40px 5vw; }
+            .why-header { margin-bottom: 40px; }
+            .why-title { font-size: clamp(2rem, 9vw, 3.5rem); }
+            .why-row { grid-template-columns: 60px 1fr; gap: 16px; padding: 28px 0; }
+            .why-row:hover { padding-left: 0; }
+            .why-row-num { font-size: clamp(2rem, 8vw, 3rem); }
+            .why-row-content h4 { font-size: 1.1rem; margin-bottom: 6px; }
+            .why-row-content p { font-size: 0.72rem; line-height: 1.8; }
+
+            .cta-section { padding: 40px 5vw; }
+            .cta-headline { font-size: clamp(2rem, 8vw, 3rem); }
+            .cta-sub { margin-bottom: 32px; }
+            .cta-buttons { flex-direction: column; align-items: center; }
+
+            .footer { padding: 36px 5vw 20px; }
+            .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 28px; }
+            .footer-brand-name { font-size: 1rem; margin-bottom: 8px; }
+            .footer-brand p { font-size: 0.65rem; }
+            .footer-col h5 { margin-bottom: 14px; }
+            .footer-col li { margin-bottom: 8px; }
+            .footer-bottom { flex-direction: column; gap: 12px; text-align: center; padding-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- FILM GRAIN -->
+    <div class="grain">
+        <svg>
+            <filter id="grain">
+                <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" stitchTiles="stitch"/>
+                <feColorMatrix type="saturate" values="0"/>
+            </filter>
+            <rect width="100%" height="100%" filter="url(#grain)"/>
+        </svg>
+    </div>
+
+    <!-- ═══════════ HERO — CINEMATIC 3D ═══════════ -->
+    <section class="hero" id="hero">
+        <canvas id="heroCanvas"></canvas>
+        <div class="hero-glow" id="heroGlow"></div>
+
+        <!-- Stage 1: Branding -->
+        <div class="hero-branding" id="heroBranding">
+            <div class="hero-branding-name">Elite Motors</div>
+            <div class="hero-branding-line"></div>
+            <div class="hero-branding-sub">Premium Pre-Owned</div>
+        </div>
+
+        <!-- Stage 2 text -->
+        <div class="hero-stage-text hero-text-s2" id="heroTextS2">
+            <div class="hero-title-main">
+                <span>Elite</span>
+                <span class="outline">Motors</span>
+            </div>
+        </div>
+
+        <!-- Stage 3 text -->
+        <div class="hero-stage-text hero-text-s3" id="heroTextS3">
+            <div class="stage-label">Since Day One</div>
+            <div class="stage-headline">Premium Pre-Owned.<br>Reimagined.</div>
+            <div class="stage-desc">Your destination for certified luxury vehicles. Every car passes a rigorous 150-point inspection before it reaches our showroom.</div>
+        </div>
+
+        <!-- Stage 4 text -->
+        <div class="hero-stage-text hero-text-s4" id="heroTextS4">
+            <div class="stage-label">The Experience</div>
+            <div class="stage-headline">No Pressure.<br>No Games. Ever.</div>
+            <div class="stage-desc">Transparent pricing, same-day financing, and a reputation built entirely on trust.</div>
+        </div>
+
+        <!-- Final state -->
+        <div class="hero-final" id="heroFinal">
+            <div class="hero-line1">Elite</div>
+            <div class="hero-line2">Motors</div>
+            <div class="hero-sub">Premium Pre-Owned. Reimagined.</div>
+            <div class="hero-ctas">
+                <a href="#collection" class="hero-btn hero-btn--inventory" onclick="event.preventDefault();document.getElementById('openInventory').click();">View Inventory</a>
+                <a href="#contact" class="hero-btn hero-btn--book">Book a Test Drive</a>
+            </div>
+        </div>
+
+        <button class="skip-btn" id="skipBtn">SKIP &rarr;</button>
+
+        <div class="scroll-indicator" id="scrollIndicator">
+            <div class="scroll-dot"></div>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- ═══════════ STICKY NAVBAR ═══════════ -->
+    <nav class="navbar" id="navbar">
+        <a href="#hero" class="nav-logo">Elite Motors</a>
+        <ul class="nav-links">
+            <li><a href="#collection" onclick="event.preventDefault();document.getElementById('openInventory').click();">Inventory</a></li>
+            <li><a href="#reviews">Reviews</a></li>
+            <li><a href="#location">Location</a></li>
+            <li><a href="#financing">Financing</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        <a href="#contact" class="nav-book">Book a Test Drive</a>
+        <button class="mobile-toggle" id="mobileToggle" aria-label="Menu">
+            <span></span><span></span><span></span>
+        </button>
+    </nav>
+
+    <!-- Mobile Nav -->
+    <div class="mobile-nav" id="mobileNav">
+        <button class="mobile-nav-close" id="mobileClose">Close</button>
+        <a href="#" onclick="closeMobile();setTimeout(()=>document.getElementById('openInventory').click(),300);">Inventory</a>
+        <a href="#reviews" onclick="closeMobile()">Reviews</a>
+        <a href="#location" onclick="closeMobile()">Location</a>
+        <a href="#financing" onclick="closeMobile()">Financing</a>
+        <a href="#about" onclick="closeMobile()">About</a>
+        <a href="#contact" onclick="closeMobile()">Contact</a>
+    </div>
+
+    <!-- ═══════════ STATS ═══════════ -->
+    <section class="stats" id="stats">
+        <div class="stats-row reveal">
+            <div class="stat">
+                <div class="stat-num"><span class="counter" data-target="500">0</span><span class="red">+</span></div>
+                <div class="stat-label">Cars Sold</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num"><span class="counter" data-target="4.9" data-decimal="true">0</span><span class="red">&#9733;</span></div>
+                <div class="stat-label">Google Rating</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num">Same<span class="red">-</span>Day</div>
+                <div class="stat-label">Financing</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num"><span class="red">#</span><span class="counter" data-target="1">0</span></div>
+                <div class="stat-label">Rated</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ COLLECTION TEASER ═══════════ -->
+    <section class="collection-teaser" id="collection">
+        <div class="collection-teaser-title reveal">The Collection</div>
+        <div class="collection-teaser-line reveal"></div>
+        <div class="collection-teaser-sub reveal">Certified luxury vehicles. Inspected. Approved. Ready to drive.</div>
+        <div class="collection-teaser-count reveal"><span id="vehicleCount">60</span><span class="red">+</span></div>
+        <div class="collection-teaser-label reveal">Vehicles in Stock</div>
+        <button class="open-inventory-btn reveal" id="openInventory">
+            <span>Open Inventory</span>
+            <span class="arrow">&rarr;</span>
+        </button>
+    </section>
+
+    <!-- ═══════════ INVENTORY PANEL (fullscreen) ═══════════ -->
+    <div class="inventory-panel" id="inventoryPanel">
+        <div class="inventory-panel-header">
+            <div class="inventory-panel-title">Inventory</div>
+            <button class="inventory-panel-close" id="closeInventory">Close &times;</button>
+        </div>
+        <div class="inventory-panel-body">
+            <div class="collection">
+                <div class="collection-header">
+                    <div class="collection-title">The Collection</div>
+                    <div class="collection-line"></div>
+                </div>
+
+                <div class="filter-system">
+                    <div class="filter-row">
+                        <div class="filter-dropdown">
+                            <select id="filterBrand">
+                                <option value="all">All Brands</option>
+                            </select>
+                        </div>
+                        <div class="filter-dropdown">
+                            <select id="filterType">
+                                <option value="all">Body Type</option>
+                                <option value="Sedan">Sedan</option>
+                                <option value="SUV">SUV</option>
+                                <option value="Coupe">Coupe</option>
+                                <option value="Sport">Sport</option>
+                                <option value="Wagon">Wagon</option>
+                                <option value="Convertible">Convertible</option>
+                            </select>
+                        </div>
+                        <div class="filter-dropdown">
+                            <select id="filterPrice">
+                                <option value="all">Price Range</option>
+                                <option value="0-100000">Under $100K</option>
+                                <option value="100000-200000">$100K - $200K</option>
+                                <option value="200000-350000">$200K - $350K</option>
+                                <option value="350000-500000">$350K - $500K</option>
+                                <option value="500000-999999">$500K+</option>
+                            </select>
+                        </div>
+                        <div class="filter-dropdown">
+                            <select id="filterYear">
+                                <option value="all">Year</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                                <option value="2021">2021</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-results" id="filterResults">Showing 60 vehicles</div>
+                </div>
+
+                <div class="car-grid" id="carGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ GOOGLE REVIEWS ═══════════ -->
+    <section class="reviews-section" id="reviews">
+        <div class="reviews-header reveal">
+            <div class="reviews-title">What Our Clients Say</div>
+            <div class="reviews-title-line"></div>
+            <div class="reviews-sub">4.9 &#9733; &middot; 200+ Google Reviews</div>
+        </div>
+        <div class="reviews-track-wrapper">
+            <div class="reviews-track" id="reviewsTrack"></div>
+        </div>
+    </section>
+
+    <!-- ═══════════ MAP / LOCATION ═══════════ -->
+    <section class="map-section" id="location">
+        <div class="map-header reveal">
+            <div class="map-overline">Find Us</div>
+            <div class="map-title">Visit Our <em>Showroom</em></div>
+            <div class="map-sub">Conveniently located and ready to welcome you. Book an appointment or walk in anytime.</div>
+        </div>
+        <div class="map-container reveal">
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d92451.09350322941!2d-79.41752289453125!3d43.71689959999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89d4cb90d7c63ba5%3A0x323555502ab4c477!2sToronto%2C%20ON%2C%20Canada!5e0!3m2!1sen!2s!4v1" width="100%" height="500" style="border:0; filter: grayscale(1) invert(0.92) contrast(1.2);" allowfullscreen="" loading="lazy"></iframe>
+        </div>
+        <div class="map-info-row reveal">
+            <div class="map-info-card">
+                <div class="map-info-icon">&#9679;</div>
+                <h4>Address</h4>
+                <p>123 Main Street<br>Your City, ON</p>
+            </div>
+            <div class="map-info-card">
+                <div class="map-info-icon">&#9679;</div>
+                <h4>Hours</h4>
+                <p>Mon-Fri: 9am - 7pm<br>Sat: 10am - 5pm</p>
+            </div>
+            <div class="map-info-card">
+                <div class="map-info-icon">&#9679;</div>
+                <h4>Contact</h4>
+                <p>(555) 000-0000<br>info@elitemotors.com</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ FINANCING ═══════════ -->
+    <section class="financing" id="financing">
+        <div class="financing-layout">
+            <div class="reveal">
+                <div class="financing-title">Financing<br>Made Simple</div>
+                <div class="financing-sub">We work with a wide network of lenders to secure competitive rates &mdash; regardless of your credit history. Our team handles the entire process so you can focus on choosing your next car.</div>
+                <div class="fin-steps" id="finSteps">
+                    <div class="fin-step">
+                        <div class="fin-step-num">01</div>
+                        <div>
+                            <h4>Apply Online</h4>
+                            <p>Complete our secure application in under two minutes. No obligations, no impact to your credit score.</p>
+                        </div>
+                    </div>
+                    <div class="fin-step">
+                        <div class="fin-step-num">02</div>
+                        <div>
+                            <h4>Get Approved</h4>
+                            <p>Our finance team matches you with the most competitive rate available from our network of 20+ lenders.</p>
+                        </div>
+                    </div>
+                    <div class="fin-step">
+                        <div class="fin-step-num">03</div>
+                        <div>
+                            <h4>Drive Away</h4>
+                            <p>Finalize the paperwork and drive off the lot &mdash; often the same day. It's that simple.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="financing-cta-box reveal reveal-d2">
+                <h3>Pre-Approved in Minutes</h3>
+                <p>No impact to your credit score. Find out what you qualify for before stepping onto the lot. All credit types welcome.</p>
+                <a href="#contact" class="hero-btn hero-btn--book">Apply for Financing</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ WHY US ═══════════ -->
+    <section class="why-us" id="about">
+        <div class="why-header">
+            <div class="why-overline reveal">Why Choose Us</div>
+            <div class="why-title reveal">A Different Kind<br>of <em>Dealership</em></div>
+        </div>
+        <div class="why-rows">
+            <div class="why-row reveal">
+                <div class="why-row-num">01</div>
+                <div class="why-row-content">
+                    <h4>Certified Pre-Owned</h4>
+                    <p>Every vehicle passes a comprehensive 150-point inspection. We reject more cars than we accept &mdash; only the best make it to our showroom floor.</p>
+                </div>
+            </div>
+            <div class="why-row reveal reveal-d1">
+                <div class="why-row-num">02</div>
+                <div class="why-row-content">
+                    <h4>Flexible Financing</h4>
+                    <p>Our financing team works with 20+ lenders to find the best terms for your situation. Competitive rates from day one &mdash; all credit types welcome.</p>
+                </div>
+            </div>
+            <div class="why-row reveal reveal-d2">
+                <div class="why-row-num">03</div>
+                <div class="why-row-content">
+                    <h4>Transparent Pricing</h4>
+                    <p>No hidden fees. No bait-and-switch. No games. The price you see online is the price you pay on the lot. Period.</p>
+                </div>
+            </div>
+            <div class="why-row reveal reveal-d3">
+                <div class="why-row-num">04</div>
+                <div class="why-row-content">
+                    <h4>Trusted Reputation</h4>
+                    <p>4.9&#9733; Google rating with 200+ reviews. Three words you'll hear from every client: no pressure, ever.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ CTA ═══════════ -->
+    <section class="cta-section" id="contact">
+        <div class="section-label reveal">Get Started</div>
+        <div class="cta-headline reveal">Ready to Drive<br>Something <em>Exceptional</em>?</div>
+        <div class="cta-sub reveal">Visit our showroom or call us today. We're here to help you find your next vehicle.</div>
+        <div class="cta-buttons reveal">
+            <a href="#" class="btn-traveling">
+                <div class="light"></div>
+                <div class="light-mask"></div>
+                <span class="btn-text">Call Now</span>
+            </a>
+            <a href="#" class="btn-solid">Book a Test Drive</a>
+        </div>
+    </section>
+
+    <!-- ═══════════ VEHICLE MODAL ═══════════ -->
+    <div class="modal-overlay" id="carModal">
+        <button class="modal-close" id="modalClose">&times;</button>
+        <div class="modal-inner">
+            <div class="modal-image">
+                <div class="modal-gallery">
+                    <img class="modal-gallery-main" id="modalImg" src="" alt="">
+                    <button class="modal-gallery-nav modal-gallery-prev" id="galleryPrev">&#8249;</button>
+                    <button class="modal-gallery-nav modal-gallery-next" id="galleryNext">&#8250;</button>
+                </div>
+                <div class="modal-thumbs" id="modalThumbs"></div>
+            </div>
+            <div class="modal-details">
+                <div class="modal-label">Certified Pre-Owned</div>
+                <div class="modal-car-name" id="modalName"></div>
+                <div class="modal-price" id="modalPrice"></div>
+                <div class="modal-divider"></div>
+                <div class="modal-specs" id="modalSpecs"></div>
+                <div class="modal-divider"></div>
+                <div class="modal-features" id="modalFeatures"></div>
+                <div class="modal-buttons">
+                    <a href="#contact" class="modal-btn-primary" onclick="closeModal()">Book a Test Drive</a>
+                    <a href="#financing" class="modal-btn-secondary" onclick="closeModal()">Get Financing</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ FOOTER ═══════════ -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="footer-brand-name">Elite Motors</div>
+                <p>Your premier destination for certified pre-owned luxury vehicles. Quality, transparency, and trust &mdash; every single time.</p>
+            </div>
+            <div class="footer-col">
+                <h5>Navigate</h5>
+                <ul>
+                    <li><a href="#collection" onclick="event.preventDefault();document.getElementById('openInventory').click();">Inventory</a></li>
+                    <li><a href="#location">Location</a></li>
+                    <li><a href="#financing">Financing</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h5>Contact</h5>
+                <ul>
+                    <li><p>123 Main Street</p></li>
+                    <li><p>Your City, ON</p></li>
+                    <li><a href="#">(555) 000-0000</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h5>Hours</h5>
+                <ul>
+                    <li><p>Mon &ndash; Fri: 9am &ndash; 7pm</p></li>
+                    <li><p>Saturday: 10am &ndash; 5pm</p></li>
+                    <li><p>Sunday: By Appointment</p></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Elite Motors. All rights reserved.</p>
+            <div class="footer-socials">
+                <a href="#">Facebook</a>
+                <a href="#">Instagram</a>
+                <a href="#">YouTube</a>
+            </div>
+        </div>
+    </footer>
+
+    <div class="powered-by">
+        <p>Powered by <a href="#">TRIVOX AI</a></p>
+    </div>
+
+    <!-- ═══════════ JAVASCRIPT ═══════════ -->
+    <script>
+        // ─── Vehicle Data (31 vehicles) ───
+        const vehicles = [
+            {
+                name: 'BMW M5 Competition', brand: 'BMW', type: 'Sedan', price: '$89,900', priceNum: 89900, year: '2022', mileage: '22,500 km',
+                images: [
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: 'Automatic', drivetrain: 'AWD', engine: '4.4L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Isle of Man Green', stock: 'EM59384',
+                features: ['M Sport Exhaust', 'Carbon Fiber Trim', 'Head-Up Display', 'Heated Seats', 'Apple CarPlay', 'Harman Kardon Sound']
+            },
+            {
+                name: 'BMW X7 M60i', brand: 'BMW', type: 'SUV', price: '$109,900', priceNum: 109900, year: '2023', mileage: '14,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1669721773423-20ebd1e2eab0?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80'
+                ],
+                transmission: 'Automatic', drivetrain: 'xDrive AWD', engine: '4.4L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Carbon Black', stock: 'EM52891',
+                features: ['Sky Lounge Panoramic', 'Bowers & Wilkins', 'Rear Entertainment', 'Heated Seats', 'Apple CarPlay', 'Executive Package']
+            },
+            {
+                name: 'BMW M4 Competition', brand: 'BMW', type: 'Coupe', price: '$84,900', priceNum: 84900, year: '2023', mileage: '11,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'RWD', engine: '3.0L I6 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Brooklyn Grey', stock: 'EM44821',
+                features: ['M Carbon Bucket Seats', 'Carbon Roof', 'Head-Up Display', 'M Drive Professional', 'Harman Kardon Sound', 'Adaptive Suspension']
+            },
+            {
+                name: 'BMW X5 M50i', brand: 'BMW', type: 'SUV', price: '$79,900', priceNum: 79900, year: '2022', mileage: '28,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1669721773423-20ebd1e2eab0?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'xDrive AWD', engine: '4.4L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Phytonic Blue', stock: 'EM33917',
+                features: ['Panoramic Sunroof', 'Heated Steering', 'Parking Assistant Plus', 'Apple CarPlay', 'Harman Kardon Sound', 'Soft Close Doors']
+            },
+            {
+                name: 'BMW 7 Series', brand: 'BMW', type: 'Sedan', price: '$119,900', priceNum: 119900, year: '2023', mileage: '9,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1617531653332-bd46c24f2068?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'xDrive AWD', engine: '4.4L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Tanzanite Blue', stock: 'EM78123',
+                features: ['Executive Lounge', 'Theater Screen', 'Bowers & Wilkins Diamond', 'Sky Lounge', 'Massage Seats', 'Remote Parking']
+            },
+            {
+                name: 'Mercedes-AMG GT', brand: 'Mercedes', type: 'Coupe', price: '$127,500', priceNum: 127500, year: '2021', mileage: '18,900 km',
+                images: [
+                    'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80'
+                ],
+                transmission: '7-Speed DCT', drivetrain: 'RWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Selenite Grey', stock: 'EM37192',
+                features: ['AMG Performance Exhaust', 'Carbon Fiber Roof', 'Active Aero', 'Heated Seats', 'Apple CarPlay', 'Burmester Sound']
+            },
+            {
+                name: 'Mercedes G63 AMG', brand: 'Mercedes', type: 'SUV', price: '$219,900', priceNum: 219900, year: '2022', mileage: '16,700 km',
+                images: [
+                    'https://images.unsplash.com/photo-1520031441872-265e4ff70366?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '9-Speed Automatic', drivetrain: 'AWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Obsidian Black', stock: 'EM61437',
+                features: ['AMG Night Package', 'Burmester 3D', 'Carbon Fiber Trim', 'Heated Seats', 'Apple CarPlay', 'Adaptive Suspension']
+            },
+            {
+                name: 'Mercedes S580', brand: 'Mercedes', type: 'Sedan', price: '$134,900', priceNum: 134900, year: '2023', mileage: '12,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80'
+                ],
+                transmission: '9-Speed Automatic', drivetrain: '4MATIC AWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Onyx Black', stock: 'EM82914',
+                features: ['MBUX Hyperscreen', 'Rear Seat Entertainment', 'Burmester 4D', 'E-Active Body Control', 'Massage Seats', 'Head-Up Display']
+            },
+            {
+                name: 'Mercedes GLE 63S', brand: 'Mercedes', type: 'SUV', price: '$109,900', priceNum: 109900, year: '2022', mileage: '24,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1553440569-bcc63803a83d?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80'
+                ],
+                transmission: '9-Speed Automatic', drivetrain: '4MATIC+ AWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Polar White', stock: 'EM55201',
+                features: ['AMG Performance Exhaust', 'Panoramic Sunroof', 'Burmester Sound', 'Air Suspension', 'Apple CarPlay', 'Heated Steering']
+            },
+            {
+                name: 'Mercedes C63 AMG', brand: 'Mercedes', type: 'Sedan', price: '$72,900', priceNum: 72900, year: '2021', mileage: '32,500 km',
+                images: [
+                    'https://images.unsplash.com/photo-1553440569-bcc63803a83d?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80'
+                ],
+                transmission: '9-Speed Automatic', drivetrain: 'RWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Brilliant Blue', stock: 'EM41287',
+                features: ['AMG Track Pace', 'Performance Exhaust', 'Panoramic Sunroof', 'Heated Seats', 'Apple CarPlay', 'Burmester Sound']
+            },
+            {
+                name: 'Audi RS6 Avant', brand: 'Audi', type: 'Wagon', price: '$115,800', priceNum: 115800, year: '2022', mileage: '19,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80'
+                ],
+                transmission: '8-Speed Tiptronic', drivetrain: 'quattro AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Mythos Black', stock: 'EM62845',
+                features: ['Sport Exhaust', 'Carbon Optic Package', 'Panoramic Sunroof', 'Heated Seats', 'Apple CarPlay', 'Bang & Olufsen Sound']
+            },
+            {
+                name: 'Audi RS Q8', brand: 'Audi', type: 'SUV', price: '$124,900', priceNum: 124900, year: '2023', mileage: '15,600 km',
+                images: [
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80'
+                ],
+                transmission: '8-Speed Tiptronic', drivetrain: 'quattro AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Daytona Grey', stock: 'EM73291',
+                features: ['RS Sport Exhaust', 'Carbon Package', 'Night Vision', 'Head-Up Display', 'Bang & Olufsen 3D', 'Air Suspension']
+            },
+            {
+                name: 'Audi R8 V10', brand: 'Audi', type: 'Sport', price: '$179,900', priceNum: 179900, year: '2021', mileage: '13,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80'
+                ],
+                transmission: '7-Speed S tronic', drivetrain: 'quattro AWD', engine: '5.2L V10',
+                fuel: 'Gasoline', color: 'Suzuka Grey', stock: 'EM28473',
+                features: ['Sport Exhaust', 'Carbon Ceramic Brakes', 'Laser Headlights', 'Virtual Cockpit', 'Bang & Olufsen Sound', 'Sport Suspension']
+            },
+            {
+                name: 'Audi e-tron GT', brand: 'Audi', type: 'Sedan', price: '$109,900', priceNum: 109900, year: '2023', mileage: '10,500 km',
+                images: [
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80'
+                ],
+                transmission: '2-Speed Automatic', drivetrain: 'quattro AWD', engine: 'Dual Electric Motors',
+                fuel: 'Electric', color: 'Tactical Green', stock: 'EM91584',
+                features: ['Matrix LED Headlights', 'Panoramic Glass Roof', 'Bang & Olufsen 3D', 'Air Suspension', 'Virtual Cockpit Plus', 'Adaptive Cruise']
+            },
+            {
+                name: 'Porsche 911 Turbo S', brand: 'Porsche', type: 'Sport', price: '$234,900', priceNum: 234900, year: '2023', mileage: '8,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80'
+                ],
+                transmission: '8-Speed PDK', drivetrain: 'AWD', engine: '3.8L Flat-6 Twin-Turbo',
+                fuel: 'Gasoline', color: 'GT Silver Metallic', stock: 'EM88214',
+                features: ['Sport Chrono Package', 'PCCB Brakes', 'Bose Sound', 'Sport Exhaust', 'Adaptive Cruise', 'Heated Seats']
+            },
+            {
+                name: 'Porsche Cayenne Turbo', brand: 'Porsche', type: 'SUV', price: '$129,900', priceNum: 129900, year: '2022', mileage: '21,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1616422285623-13ff0162193c?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80'
+                ],
+                transmission: '8-Speed Tiptronic', drivetrain: 'AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Moonlight Blue', stock: 'EM74928',
+                features: ['Sport Chrono', 'Panoramic Sunroof', 'Bose Sound', 'Air Suspension', 'Apple CarPlay', 'Heated Steering']
+            },
+            {
+                name: 'Porsche Taycan Turbo S', brand: 'Porsche', type: 'Sedan', price: '$189,900', priceNum: 189900, year: '2023', mileage: '8,900 km',
+                images: [
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80'
+                ],
+                transmission: '2-Speed Automatic', drivetrain: 'AWD', engine: 'Dual Electric Motors',
+                fuel: 'Electric', color: 'Frozen Blue', stock: 'EM66471',
+                features: ['Performance Battery Plus', 'Sport Chrono', 'Bose Sound', 'Head-Up Display', 'Adaptive Cruise', 'Panoramic Sunroof']
+            },
+            {
+                name: 'Porsche Macan GTS', brand: 'Porsche', type: 'SUV', price: '$82,900', priceNum: 82900, year: '2023', mileage: '17,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1616422285623-13ff0162193c?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80'
+                ],
+                transmission: '7-Speed PDK', drivetrain: 'AWD', engine: '2.9L V6 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Papaya Metallic', stock: 'EM39841',
+                features: ['Sport Exhaust', 'GTS Sport Package', 'Bose Sound', 'Panoramic Sunroof', 'Apple CarPlay', 'Heated Seats']
+            },
+            {
+                name: 'Porsche 718 Cayman GT4', brand: 'Porsche', type: 'Sport', price: '$109,900', priceNum: 109900, year: '2022', mileage: '14,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80'
+                ],
+                transmission: '6-Speed Manual', drivetrain: 'RWD', engine: '4.0L Flat-6',
+                fuel: 'Gasoline', color: 'Guards Red', stock: 'EM57382',
+                features: ['Sport Chrono Package', 'Carbon Bucket Seats', 'Club Sport Package', 'PASM Sport', 'Bose Sound', 'LED Headlights']
+            },
+            {
+                name: 'Lamborghini Hurac\u00e1n EVO', brand: 'Lamborghini', type: 'Sport', price: '$249,900', priceNum: 249900, year: '2021', mileage: '12,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1519245659620-e859806a8d3b?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80'
+                ],
+                transmission: '7-Speed DCT', drivetrain: 'AWD', engine: '5.2L V10',
+                fuel: 'Gasoline', color: 'Grigio Titans', stock: 'EM71503',
+                features: ['Lifting System', 'Carbon Ceramic Brakes', 'Navigation', 'Sport Exhaust', 'Apple CarPlay', 'Premium Sound']
+            },
+            {
+                name: 'Lamborghini Urus', brand: 'Lamborghini', type: 'SUV', price: '$259,900', priceNum: 259900, year: '2022', mileage: '18,600 km',
+                images: [
+                    'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1519245659620-e859806a8d3b?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Nero Noctis', stock: 'EM84291',
+                features: ['Carbon Ceramic Brakes', 'Panoramic Sunroof', 'Bang & Olufsen 3D', 'Night Vision', 'Air Suspension', 'Full Leather Interior']
+            },
+            {
+                name: 'Lamborghini Hurac\u00e1n STO', brand: 'Lamborghini', type: 'Sport', price: '$349,900', priceNum: 349900, year: '2023', mileage: '8,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1519245659620-e859806a8d3b?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80'
+                ],
+                transmission: '7-Speed DCT', drivetrain: 'RWD', engine: '5.2L V10',
+                fuel: 'Gasoline', color: 'Rosso Mars', stock: 'EM12847',
+                features: ['Carbon Fiber Bodywork', 'Rear-Wheel Steering', 'Telemetry System', 'Carbon Ceramic Brakes', 'Sport Exhaust', 'LDVI System']
+            },
+            {
+                name: 'Range Rover Autobiography', brand: 'Range Rover', type: 'SUV', price: '$139,900', priceNum: 139900, year: '2023', mileage: '25,600 km',
+                images: [
+                    'https://images.unsplash.com/photo-1652741938599-42b4aa7f1259?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '4.4L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Santorini Black', stock: 'EM48271',
+                features: ['Pixel LED Headlights', 'Air Suspension', 'Panoramic Sunroof', 'Heated Seats', 'Apple CarPlay', 'Meridian Sound']
+            },
+            {
+                name: 'Range Rover Sport', brand: 'Range Rover', type: 'SUV', price: '$98,900', priceNum: 98900, year: '2023', mileage: '19,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1652741938599-42b4aa7f1259?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '3.0L I6 Mild Hybrid',
+                fuel: 'Hybrid', color: 'Firenze Red', stock: 'EM63184',
+                features: ['Dynamic Air Suspension', 'Panoramic Sunroof', 'Meridian Signature', 'Head-Up Display', 'Heated Steering', 'Terrain Response']
+            },
+            {
+                name: 'Range Rover Velar', brand: 'Range Rover', type: 'SUV', price: '$72,500', priceNum: 72500, year: '2022', mileage: '31,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1652741938599-42b4aa7f1259?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '2.0L I4 Turbo',
+                fuel: 'Gasoline', color: 'Eiger Grey', stock: 'EM29471',
+                features: ['Touch Pro Duo', 'Panoramic Sunroof', 'Meridian Sound', 'Heated Seats', 'Apple CarPlay', 'Adaptive Cruise']
+            },
+            {
+                name: 'Ferrari Roma', brand: 'Ferrari', type: 'Coupe', price: '$289,900', priceNum: 289900, year: '2022', mileage: '9,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80'
+                ],
+                transmission: '8-Speed DCT', drivetrain: 'RWD', engine: '3.9L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Rosso Corsa', stock: 'EM18293',
+                features: ['Carbon Fiber Steering', 'Racing Seats', 'JBL Premium Sound', 'Front Lift System', 'Parking Camera', 'LED Headlights']
+            },
+            {
+                name: 'Ferrari F8 Tributo', brand: 'Ferrari', type: 'Sport', price: '$349,900', priceNum: 349900, year: '2021', mileage: '11,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80'
+                ],
+                transmission: '7-Speed DCT', drivetrain: 'RWD', engine: '3.9L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Giallo Modena', stock: 'EM47182',
+                features: ['Carbon Fiber Package', 'Racing Seats', 'Telemetry System', 'Front Lift System', 'Carbon Ceramic Brakes', 'JBL Sound']
+            },
+            {
+                name: 'Ferrari 296 GTB', brand: 'Ferrari', type: 'Sport', price: '$379,900', priceNum: 379900, year: '2023', mileage: '8,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=800&q=80'
+                ],
+                transmission: '8-Speed DCT', drivetrain: 'RWD', engine: '3.0L V6 Hybrid Twin-Turbo',
+                fuel: 'Hybrid', color: 'Assetto Fiorano', stock: 'EM93174',
+                features: ['Assetto Fiorano Package', 'Carbon Fiber Wheels', 'Multimatic Dampers', 'Lexan Rear Screen', 'Racing Seats', 'Telemetry']
+            },
+            {
+                name: 'Bentley Continental GT', brand: 'Bentley', type: 'Coupe', price: '$239,900', priceNum: 239900, year: '2022', mileage: '15,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1580274455191-1c62238fa333?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed DCT', drivetrain: 'AWD', engine: '6.0L W12 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Beluga Black', stock: 'EM52839',
+                features: ['Naim Audio', 'Rotating Display', 'Diamond Quilted Leather', 'Mulliner Driving Spec', 'Matrix LED Headlights', 'Air Suspension']
+            },
+            {
+                name: 'Bentley Bentayga', brand: 'Bentley', type: 'SUV', price: '$219,900', priceNum: 219900, year: '2023', mileage: '13,700 km',
+                images: [
+                    'https://images.unsplash.com/photo-1616455579100-2ceaa4eb2a37?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1580274455191-1c62238fa333?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Alpine Green', stock: 'EM71428',
+                features: ['Naim Audio', 'Panoramic Sunroof', 'Mulliner Specification', 'All-Terrain Mode', 'Night Vision', 'Massage Seats']
+            },
+            {
+                name: 'Rolls-Royce Ghost', brand: 'Rolls-Royce', type: 'Sedan', price: '$369,900', priceNum: 369900, year: '2023', mileage: '9,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1621135802920-133df287f89c?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '6.75L V12 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Black Diamond', stock: 'EM10293',
+                features: ['Starlight Headliner', 'Bespoke Audio', 'Illuminated Fascia', 'Massage Seats', 'Night Vision', 'Planar Suspension']
+            },
+            // ─── 30 ADDITIONAL VEHICLES ───
+            {
+                name: 'BMW M8 Competition', brand: 'BMW', type: 'Coupe', price: '$134,900', priceNum: 134900, year: '2022', mileage: '16,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1617531653332-bd46c24f2068?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800&q=80'
+                ],
+                transmission: '8-Speed M Steptronic', drivetrain: 'AWD', engine: '4.4L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Frozen Black', stock: 'EM80125',
+                features: ['M Carbon Roof', 'M Sport Exhaust', 'Bowers & Wilkins', 'Head-Up Display', 'Laser Headlights', 'Merino Leather']
+            },
+            {
+                name: 'BMW iX M60', brand: 'BMW', type: 'SUV', price: '$112,900', priceNum: 112900, year: '2023', mileage: '8,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1669721773423-20ebd1e2eab0?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80'
+                ],
+                transmission: 'Single-Speed Auto', drivetrain: 'AWD', engine: 'Dual Electric Motors',
+                fuel: 'Electric', color: 'Phytonic Blue', stock: 'EM80231',
+                features: ['iDrive 8', 'Bowers & Wilkins', 'Panoramic Sky Lounge', 'Driving Assistant Pro', 'Heated Seats', 'Wireless Charging']
+            },
+            {
+                name: 'Mercedes-AMG C63 S', brand: 'Mercedes', type: 'Sedan', price: '$94,900', priceNum: 94900, year: '2023', mileage: '11,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1553440569-bcc63803a83d?w=800&q=80'
+                ],
+                transmission: '9-Speed AMG Speedshift', drivetrain: 'AWD', engine: '2.0L I4 Turbo Hybrid',
+                fuel: 'Hybrid', color: 'Selenite Grey', stock: 'EM81342',
+                features: ['AMG Performance Exhaust', 'AMG Track Pace', 'Burmester Sound', 'Head-Up Display', 'Active Ride Control', 'Carbon Fiber Trim']
+            },
+            {
+                name: 'Mercedes-AMG SL 63', brand: 'Mercedes', type: 'Convertible', price: '$189,900', priceNum: 189900, year: '2023', mileage: '7,600 km',
+                images: [
+                    'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1553440569-bcc63803a83d?w=800&q=80'
+                ],
+                transmission: '9-Speed MCT', drivetrain: 'AWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Patagonia Red', stock: 'EM81455',
+                features: ['Retractable Soft Top', 'AMG Active Ride', 'Burmester 3D', 'AIRSCARF', 'Digital Light', 'Nappa Leather']
+            },
+            {
+                name: 'Mercedes EQS 580', brand: 'Mercedes', type: 'Sedan', price: '$124,900', priceNum: 124900, year: '2023', mileage: '13,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: 'Single-Speed Auto', drivetrain: 'AWD', engine: 'Dual Electric Motors',
+                fuel: 'Electric', color: 'Obsidian Black', stock: 'EM81567',
+                features: ['Hyperscreen', 'Burmester 4D', 'Rear Axle Steering', 'MBUX AR HUD', 'Executive Rear Package', 'Air Suspension']
+            },
+            {
+                name: 'Audi RS e-tron GT', brand: 'Audi', type: 'Sedan', price: '$159,900', priceNum: 159900, year: '2023', mileage: '9,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80'
+                ],
+                transmission: '2-Speed Auto', drivetrain: 'quattro AWD', engine: 'Dual Electric Motors',
+                fuel: 'Electric', color: 'Daytona Grey', stock: 'EM82123',
+                features: ['Carbon Ceramic Brakes', 'Bang & Olufsen 3D', 'Carbon Fiber Package', 'Matrix LED', 'Sport Air Suspension', 'RS Sport Seats']
+            },
+            {
+                name: 'Audi SQ7', brand: 'Audi', type: 'SUV', price: '$97,900', priceNum: 97900, year: '2023', mileage: '18,700 km',
+                images: [
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80'
+                ],
+                transmission: '8-Speed Tiptronic', drivetrain: 'quattro AWD', engine: '4.0L V8 TFSI',
+                fuel: 'Gasoline', color: 'Navarra Blue', stock: 'EM82245',
+                features: ['S Sport Seats', 'Panoramic Sunroof', 'Bang & Olufsen', 'Air Suspension', 'Towing Package', '7-Seat Configuration']
+            },
+            {
+                name: 'Porsche 911 GT3', brand: 'Porsche', type: 'Sport', price: '$269,900', priceNum: 269900, year: '2023', mileage: '5,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80'
+                ],
+                transmission: '7-Speed PDK', drivetrain: 'RWD', engine: '4.0L Flat-6 NA',
+                fuel: 'Gasoline', color: 'Shark Blue', stock: 'EM83012',
+                features: ['Carbon Bucket Seats', 'Front Axle Lift', 'Club Sport Package', 'PCCB Brakes', 'Roll Cage', 'Carbon Fiber Hood']
+            },
+            {
+                name: 'Porsche Panamera Turbo S', brand: 'Porsche', type: 'Sedan', price: '$199,900', priceNum: 199900, year: '2022', mileage: '22,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80'
+                ],
+                transmission: '8-Speed PDK', drivetrain: 'AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Volcano Grey', stock: 'EM83125',
+                features: ['Rear Axle Steering', 'Sport Chrono', 'Bose Surround', 'Sport Exhaust', 'Carbon Interior', 'Heated Steering']
+            },
+            {
+                name: 'Lamborghini Urus Performante', brand: 'Lamborghini', type: 'SUV', price: '$319,900', priceNum: 319900, year: '2023', mileage: '6,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Verde Mantis', stock: 'EM84001',
+                features: ['Akrapovic Exhaust', 'Carbon Fiber Package', 'Q-Citura Stitching', 'Forged Carbon Trim', '23" Forged Wheels', 'Sport Seats Plus']
+            },
+            {
+                name: 'Ferrari SF90 Stradale', brand: 'Ferrari', type: 'Sport', price: '$589,900', priceNum: 589900, year: '2022', mileage: '4,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed F1 DCT', drivetrain: 'AWD', engine: '4.0L V8 Turbo + 3 Electric Motors',
+                fuel: 'Hybrid', color: 'Rosso Corsa', stock: 'EM85001',
+                features: ['eManettino', 'Carbon Fiber Wheels', 'Full Carbon Interior', 'Racing Seats', 'Front Lift System', 'JBL Premium Audio']
+            },
+            {
+                name: 'Ferrari Portofino M', brand: 'Ferrari', type: 'Convertible', price: '$279,900', priceNum: 279900, year: '2022', mileage: '12,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80'
+                ],
+                transmission: '8-Speed F1 DCT', drivetrain: 'RWD', engine: '3.9L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Grigio Silverstone', stock: 'EM85112',
+                features: ['Retractable Hardtop', 'Manettino Dial', 'Carbon Driver Zone', 'Racing Seats', 'Apple CarPlay', 'Premium Hi-Fi']
+            },
+            {
+                name: 'Rolls-Royce Cullinan', brand: 'Rolls-Royce', type: 'SUV', price: '$429,900', priceNum: 429900, year: '2023', mileage: '11,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1631295868223-63265b40d9e4?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '6.75L V12 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Burnout Grey', stock: 'EM86001',
+                features: ['Starlight Headliner', 'Bespoke Audio', 'Viewing Suite', 'Night Vision', 'Planar Suspension', 'Lambswool Floor Mats']
+            },
+            {
+                name: 'Rolls-Royce Wraith', brand: 'Rolls-Royce', type: 'Coupe', price: '$349,900', priceNum: 349900, year: '2021', mileage: '18,500 km',
+                images: [
+                    'https://images.unsplash.com/photo-1621135802920-133df287f89c?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1631295868223-63265b40d9e4?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'RWD', engine: '6.6L V12 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Midnight Sapphire', stock: 'EM86112',
+                features: ['Starlight Headliner', 'Satellite Aided Transmission', 'Bespoke Audio', 'Coach Doors', 'Picnic Tables', 'Lambswool Mats']
+            },
+            {
+                name: 'Range Rover Defender V8', brand: 'Range Rover', type: 'SUV', price: '$114,900', priceNum: 114900, year: '2023', mileage: '15,900 km',
+                images: [
+                    'https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1652741938599-42b4aa7f1259?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '5.0L Supercharged V8',
+                fuel: 'Gasoline', color: 'Carpathian Grey', stock: 'EM87001',
+                features: ['Terrain Response 2', 'Meridian Sound', 'Panoramic Sunroof', 'Air Suspension', 'Wade Sensing', 'Heated Windshield']
+            },
+            {
+                name: 'BMW M3 Competition', brand: 'BMW', type: 'Sedan', price: '$82,900', priceNum: 82900, year: '2023', mileage: '12,600 km',
+                images: [
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1617531653332-bd46c24f2068?w=800&q=80'
+                ],
+                transmission: '8-Speed M Steptronic', drivetrain: 'AWD', engine: '3.0L I6 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Isle of Man Green', stock: 'EM88001',
+                features: ['M Carbon Bucket Seats', 'M Sport Exhaust', 'M Carbon Exterior', 'Head-Up Display', 'Harman Kardon', 'M Drive Professional']
+            },
+            {
+                name: 'Mercedes-AMG GT 63 S', brand: 'Mercedes', type: 'Sedan', price: '$174,900', priceNum: 174900, year: '2022', mileage: '19,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800&q=80'
+                ],
+                transmission: '9-Speed MCT', drivetrain: 'AWD', engine: '4.0L V8 Biturbo',
+                fuel: 'Gasoline', color: 'Designo Graphite Grey', stock: 'EM88112',
+                features: ['AMG Performance Exhaust', 'Drift Mode', 'Burmester 3D', 'AMG Ride Control+', 'Carbon Fiber Trim', 'Active Rear Axle Steering']
+            },
+            {
+                name: 'Audi RS5 Sportback', brand: 'Audi', type: 'Coupe', price: '$84,900', priceNum: 84900, year: '2023', mileage: '14,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80'
+                ],
+                transmission: '8-Speed Tiptronic', drivetrain: 'quattro AWD', engine: '2.9L V6 TFSI',
+                fuel: 'Gasoline', color: 'Nardo Grey', stock: 'EM89001',
+                features: ['RS Sport Exhaust', 'Carbon Optic', 'Matrix LED', 'Bang & Olufsen', 'RS Design Package', 'Sport Differential']
+            },
+            {
+                name: 'Porsche Cayenne Coupe', brand: 'Porsche', type: 'SUV', price: '$94,900', priceNum: 94900, year: '2023', mileage: '16,300 km',
+                images: [
+                    'https://images.unsplash.com/photo-1616422285623-13ff0162193c?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80'
+                ],
+                transmission: '8-Speed Tiptronic', drivetrain: 'AWD', engine: '3.0L V6 Turbo',
+                fuel: 'Gasoline', color: 'Chalk', stock: 'EM89112',
+                features: ['Sport Chrono', 'Panoramic Sunroof', 'Bose Surround', 'PDLS Plus', 'Adaptive Air Suspension', '21" RS Spyder Wheels']
+            },
+            {
+                name: 'BMW Z4 M40i', brand: 'BMW', type: 'Convertible', price: '$69,900', priceNum: 69900, year: '2023', mileage: '10,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1556189250-72ba954cfc2b?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=80'
+                ],
+                transmission: '8-Speed Sport Auto', drivetrain: 'RWD', engine: '3.0L I6 Turbo',
+                fuel: 'Gasoline', color: 'San Remo Green', stock: 'EM90001',
+                features: ['M Sport Differential', 'Adaptive M Suspension', 'Harman Kardon', 'Head-Up Display', 'Soft-Top Convertible', 'M Sport Brakes']
+            },
+            {
+                name: 'Mercedes GLS 600 Maybach', brand: 'Mercedes', type: 'SUV', price: '$189,900', priceNum: 189900, year: '2023', mileage: '14,700 km',
+                images: [
+                    'https://images.unsplash.com/photo-1520031441872-265e4ff70366?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '9-Speed Automatic', drivetrain: 'AWD', engine: '4.0L V8 Biturbo + EQ Boost',
+                fuel: 'Hybrid', color: 'Two-Tone Obsidian/Mojave Silver', stock: 'EM90112',
+                features: ['Maybach First Class Rear', 'Burmester 4D', 'Executive Rear Seats', 'Champagne Flutes', 'Magic Sky Control', 'AIRMATIC']
+            },
+            {
+                name: 'Audi RS3 Sportback', brand: 'Audi', type: 'Sedan', price: '$67,900', priceNum: 67900, year: '2023', mileage: '11,500 km',
+                images: [
+                    'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&q=80'
+                ],
+                transmission: '7-Speed S tronic', drivetrain: 'quattro AWD', engine: '2.5L I5 TFSI',
+                fuel: 'Gasoline', color: 'Kyalami Green', stock: 'EM91001',
+                features: ['RS Torque Splitter', 'RS Sport Exhaust', 'Virtual Cockpit Plus', 'RS Bucket Seats', 'Matrix LED', 'Bang & Olufsen']
+            },
+            {
+                name: 'Porsche Taycan GTS', brand: 'Porsche', type: 'Sedan', price: '$139,900', priceNum: 139900, year: '2023', mileage: '12,900 km',
+                images: [
+                    'https://images.unsplash.com/photo-1611859266574-c9d904bbe5e3?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '2-Speed Auto', drivetrain: 'AWD', engine: 'Dual Electric Motors',
+                fuel: 'Electric', color: 'Frozen Berry', stock: 'EM91112',
+                features: ['Sport Chrono', 'PASM Sport Suspension', 'Bose Surround', 'Sport Sound', 'GTS Interior Package', 'Rear Axle Steering']
+            },
+            {
+                name: 'Bentley Flying Spur', brand: 'Bentley', type: 'Sedan', price: '$269,900', priceNum: 269900, year: '2023', mileage: '10,200 km',
+                images: [
+                    'https://images.unsplash.com/photo-1580274455191-1c62238fa333?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed DCT', drivetrain: 'AWD', engine: '6.0L W12 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Cricket Ball', stock: 'EM92001',
+                features: ['Naim Audio', 'Rear Entertainment', 'Rotating Display', 'Mood Lighting', 'All-Wheel Steering', 'Air Suspension']
+            },
+            {
+                name: 'Range Rover Sport SVR', brand: 'Range Rover', type: 'SUV', price: '$134,900', priceNum: 134900, year: '2022', mileage: '20,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1652741938599-42b4aa7f1259?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '5.0L Supercharged V8',
+                fuel: 'Gasoline', color: 'Eiger Grey', stock: 'EM92112',
+                features: ['SVR Performance Seats', 'Meridian Surround', 'Terrain Response 2', 'Carbon Fiber Trim', 'Titanium Exhaust', 'Head-Up Display']
+            },
+            {
+                name: 'McLaren 720S', brand: 'McLaren', type: 'Sport', price: '$289,900', priceNum: 289900, year: '2021', mileage: '9,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80'
+                ],
+                transmission: '7-Speed SSG', drivetrain: 'RWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Onyx Black', stock: 'EM93001',
+                features: ['Dihedral Doors', 'Carbon Fiber Monocage', 'Bowers & Wilkins', 'Variable Drift Control', 'Proactive Chassis', 'Folding Driver Display']
+            },
+            {
+                name: 'McLaren GT', brand: 'McLaren', type: 'Coupe', price: '$219,900', priceNum: 219900, year: '2022', mileage: '13,800 km',
+                images: [
+                    'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=800&q=80'
+                ],
+                transmission: '7-Speed SSG', drivetrain: 'RWD', engine: '4.0L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Amaranth Red', stock: 'EM93112',
+                features: ['Electrochromic Roof', 'Touring Luggage Space', 'Bowers & Wilkins', 'Soft Close Doors', 'Carbon Fiber Trim', 'MSO Interior']
+            },
+            {
+                name: 'Maserati MC20', brand: 'Maserati', type: 'Sport', price: '$249,900', priceNum: 249900, year: '2023', mileage: '6,100 km',
+                images: [
+                    'https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80'
+                ],
+                transmission: '8-Speed DCT', drivetrain: 'RWD', engine: '3.0L V6 Nettuno Twin-Turbo',
+                fuel: 'Gasoline', color: 'Bianco Audace', stock: 'EM94001',
+                features: ['Butterfly Doors', 'Carbon Fiber Monocoque', 'Sonus Faber Audio', 'Launch Control', 'Carbon Bucket Seats', 'Digital Cockpit']
+            },
+            {
+                name: 'Maserati Levante Trofeo', brand: 'Maserati', type: 'SUV', price: '$159,900', priceNum: 159900, year: '2022', mileage: '17,400 km',
+                images: [
+                    'https://images.unsplash.com/photo-1553440569-bcc63803a83d?w=800&q=80',
+                    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80',
+                    'https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=800&q=80'
+                ],
+                transmission: '8-Speed Automatic', drivetrain: 'AWD', engine: '3.8L V8 Twin-Turbo',
+                fuel: 'Gasoline', color: 'Rosso Tributo', stock: 'EM94112',
+                features: ['Sonus Faber Audio', 'Full Pieno Fiore Leather', 'Carbon Fiber Package', 'Air Suspension', 'Panoramic Sunroof', 'Driver Assist Plus']
+            }
+        ];
+
+        // ─── Scroll reveal (defined first) ───
+        const revealObs = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); } });
+        }, { threshold: 0.1 });
+
+        // ─── Populate brand dropdown ───
+        (function populateBrands() {
+            const brandSelect = document.getElementById('filterBrand');
+            const brands = [...new Set(vehicles.map(v => v.brand))].sort();
+            brands.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                brandSelect.appendChild(opt);
+            });
+        })();
+
+        // ─── Build Car Grid ───
+        const carGrid = document.getElementById('carGrid');
+
+        function buildCarCards(filteredVehicles) {
+            const list = filteredVehicles || vehicles;
+            carGrid.innerHTML = list.map((v) => {
+                const origIndex = vehicles.indexOf(v);
+                return `
+                <div class="car-card reveal" data-car="${origIndex}">
+                    <div class="car-card-img">
+                        <img src="${v.images[0]}" alt="${v.name}" loading="lazy">
+                    </div>
+                    <div class="car-card-info">
+                        <div class="car-card-name">${v.name}</div>
+                        <div class="car-card-meta">${v.year} &middot; ${v.mileage}</div>
+                        <div class="car-card-price">${v.price}</div>
+                    </div>
+                    <div class="car-card-cta"><span>View Details &rarr;</span></div>
+                </div>
+            `}).join('');
+
+            document.querySelectorAll('.car-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const idx = parseInt(card.dataset.car);
+                    if (!isNaN(idx)) openModal(idx);
+                });
+            });
+
+            document.querySelectorAll('.car-grid .reveal').forEach(el => revealObs.observe(el));
+        }
+
+        buildCarCards();
+
+        // ─── Filter Logic ───
+        function applyFilters() {
+            const brand = document.getElementById('filterBrand').value;
+            const type = document.getElementById('filterType').value;
+            const price = document.getElementById('filterPrice').value;
+            const year = document.getElementById('filterYear').value;
+
+            const filtered = vehicles.filter(v => {
+                if (brand !== 'all' && v.brand !== brand) return false;
+                if (type !== 'all' && v.type !== type) return false;
+                if (year !== 'all' && v.year !== year) return false;
+                if (price !== 'all') {
+                    const [min, max] = price.split('-').map(Number);
+                    if (v.priceNum < min || v.priceNum > max) return false;
+                }
+                return true;
+            });
+
+            buildCarCards(filtered);
+            document.getElementById('filterResults').textContent = 'Showing ' + filtered.length + ' vehicle' + (filtered.length !== 1 ? 's' : '');
+        }
+
+        document.getElementById('filterBrand').addEventListener('change', applyFilters);
+        document.getElementById('filterType').addEventListener('change', applyFilters);
+        document.getElementById('filterPrice').addEventListener('change', applyFilters);
+        document.getElementById('filterYear').addEventListener('change', applyFilters);
+
+        // ─── Modal with Gallery ───
+        const modal = document.getElementById('carModal');
+        const modalImg = document.getElementById('modalImg');
+        const modalName = document.getElementById('modalName');
+        const modalPrice = document.getElementById('modalPrice');
+        const modalSpecs = document.getElementById('modalSpecs');
+        const modalFeatures = document.getElementById('modalFeatures');
+        const modalThumbs = document.getElementById('modalThumbs');
+
+        let currentGalleryImages = [];
+        let currentGalleryIndex = 0;
+
+        function updateGalleryImage(index) {
+            currentGalleryIndex = index;
+            modalImg.src = currentGalleryImages[index].replace('w=800', 'w=1200');
+            document.querySelectorAll('.modal-thumb').forEach((thumb, i) => {
+                thumb.classList.toggle('active', i === index);
+            });
+        }
+
+        document.getElementById('galleryPrev').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const newIndex = (currentGalleryIndex - 1 + currentGalleryImages.length) % currentGalleryImages.length;
+            updateGalleryImage(newIndex);
+        });
+
+        document.getElementById('galleryNext').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const newIndex = (currentGalleryIndex + 1) % currentGalleryImages.length;
+            updateGalleryImage(newIndex);
+        });
+
+        function openModal(index) {
+            const v = vehicles[index];
+            currentGalleryImages = v.images;
+            currentGalleryIndex = 0;
+
+            modalImg.src = v.images[0].replace('w=800', 'w=1200');
+            modalImg.alt = v.name;
+            modalName.textContent = v.name;
+            modalPrice.textContent = v.price;
+
+            modalThumbs.innerHTML = v.images.map((img, i) =>
+                '<img class="modal-thumb' + (i === 0 ? ' active' : '') + '" src="' + img + '" alt="View ' + (i + 1) + '" data-index="' + i + '">'
+            ).join('');
+
+            document.querySelectorAll('.modal-thumb').forEach(thumb => {
+                thumb.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    updateGalleryImage(parseInt(thumb.dataset.index));
+                });
+            });
+
+            modalSpecs.innerHTML = [
+                ['Year', v.year], ['Mileage', v.mileage],
+                ['Transmission', v.transmission], ['Drivetrain', v.drivetrain],
+                ['Engine', v.engine], ['Fuel', v.fuel],
+                ['Color', v.color], ['Stock #', v.stock]
+            ].map(([label, val]) =>
+                '<div class="modal-spec-item"><div class="modal-spec-label">' + label + '</div><div class="modal-spec-value">' + val + '</div></div>'
+            ).join('');
+            modalFeatures.innerHTML = v.features.map(f => '<div class="modal-feature">' + f + '</div>').join('');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('modalClose').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        // ─── Navbar ───
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('visible', window.scrollY > window.innerHeight * 0.85);
+        });
+
+        // ─── Mobile nav ───
+        document.getElementById('mobileToggle').addEventListener('click', () => {
+            document.getElementById('mobileNav').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        function closeMobile() {
+            document.getElementById('mobileNav').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        document.getElementById('mobileClose').addEventListener('click', closeMobile);
+
+        // ─── Inventory Panel ───
+        const inventoryPanel = document.getElementById('inventoryPanel');
+        document.getElementById('openInventory').addEventListener('click', () => {
+            inventoryPanel.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        });
+        document.getElementById('closeInventory').addEventListener('click', () => {
+            inventoryPanel.classList.remove('open');
+            document.body.style.overflow = '';
+        });
+
+        // Update vehicle count on teaser
+        document.getElementById('vehicleCount').textContent = vehicles.length;
+
+        // ─── Observe all reveal elements ───
+        document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+        // ─── Counter animation ───
+        const counters = document.querySelectorAll('.counter');
+        let counted = false;
+        const counterObs = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting && !counted) {
+                    counted = true;
+                    counters.forEach(c => {
+                        const target = parseFloat(c.dataset.target);
+                        const dec = c.dataset.decimal === 'true';
+                        const dur = 2200;
+                        const start = performance.now();
+                        function tick(now) {
+                            const p = Math.min((now - start) / dur, 1);
+                            const eased = 1 - Math.pow(1 - p, 4);
+                            c.textContent = dec ? (eased * target).toFixed(1) : Math.floor(eased * target);
+                            if (p < 1) requestAnimationFrame(tick);
+                        }
+                        requestAnimationFrame(tick);
+                    });
+                }
+            });
+        }, { threshold: 0.4 });
+        counterObs.observe(document.getElementById('stats'));
+
+        // ─── Financing steps ───
+        const finSteps = document.querySelectorAll('.fin-step');
+        const finObs = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    finSteps.forEach((step, i) => { setTimeout(() => step.classList.add('visible'), i * 400); });
+                    finObs.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.2 });
+        finObs.observe(document.getElementById('finSteps'));
+
+        // ═══════════════════════════════════════
+        // GOOGLE REVIEWS INFINITE SLIDER
+        // ═══════════════════════════════════════
+        (function() {
+            const reviews = [
+                { text: "Absolutely incredible experience from start to finish. The team was transparent, professional, and made the entire process seamless. Drove off the lot the same day.", author: "Michael T.", date: "3 weeks ago" },
+                { text: "Best dealership experience I've ever had. Found a clean BMW X5 at a price that beat every other dealer in the area. Will definitely be back for my next vehicle.", author: "Sarah K.", date: "1 month ago" },
+                { text: "I was skeptical at first but these guys completely changed my mind. The car was exactly as described, fully inspected, and the financing was approved the same day.", author: "James R.", date: "2 months ago" },
+                { text: "Picked up a Mercedes GLE last week. Stunning condition. The attention to detail on their pre-owned vehicles is impressive. Top-tier dealership.", author: "Priya M.", date: "3 weeks ago" },
+                { text: "The team here is incredibly knowledgeable and professional. They found me the perfect Audi Q8 within my budget and made the whole process seamless.", author: "David L.", date: "5 weeks ago" },
+                { text: "Best dealership experience, period. They actually listen to what you want. No hidden fees, no games. Got my Range Rover Sport and couldn't be happier.", author: "Amanda C.", date: "2 months ago" },
+                { text: "Five stars isn't enough. Drove from across the city specifically because of the reviews and it was 100% worth it. Amazing inventory, amazing people.", author: "Kevin O.", date: "1 month ago" },
+                { text: "Friendly, fast, and fair. My Lexus RX was spotless when I picked it up. They even filled the tank. Little things like that matter.", author: "Fatima A.", date: "6 weeks ago" },
+                { text: "Third car I've bought from here. They've earned a customer for life. If you want a luxury pre-owned vehicle, this is the only place.", author: "Robert H.", date: "3 months ago" },
+                { text: "Incredibly smooth process from test drive to driving off the lot. The financing team worked hard to get me the best rate. Highly recommend.", author: "Jessica W.", date: "4 weeks ago" }
+            ];
+
+            const googleSVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>';
+
+            function buildCard(r) {
+                return '<div class="review-card">' +
+                    '<div class="review-google">' + googleSVG + '<span class="review-google-text">Google</span></div>' +
+                    '<div class="review-stars">\u2605\u2605\u2605\u2605\u2605</div>' +
+                    '<div class="review-text">\u201C' + r.text + '\u201D</div>' +
+                    '<div class="review-author">' + r.author + '</div>' +
+                    '<div class="review-date">' + r.date + '</div>' +
+                '</div>';
+            }
+
+            const track = document.getElementById('reviewsTrack');
+            track.innerHTML = reviews.map(buildCard).join('') + reviews.map(buildCard).join('');
+
+            requestAnimationFrame(() => {
+                const totalWidth = track.scrollWidth / 2;
+                const duration = totalWidth / 40;
+                track.style.setProperty('--scroll-duration', duration + 's');
+            });
+        })();
+    </script>
+
+    <!-- ═══════════ THREE.JS 3D HERO ═══════════ -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+        import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+        (function() {
+            const canvas = document.getElementById('heroCanvas');
+            const heroBranding = document.getElementById('heroBranding');
+            const heroGlow = document.getElementById('heroGlow');
+            const heroTextS2 = document.getElementById('heroTextS2');
+            const heroTextS3 = document.getElementById('heroTextS3');
+            const heroTextS4 = document.getElementById('heroTextS4');
+            const heroFinal = document.getElementById('heroFinal');
+            const skipBtn = document.getElementById('skipBtn');
+            const scrollIndicator = document.getElementById('scrollIndicator');
+            const heroSection = document.getElementById('hero');
+
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+            // ─── RENDERER ───
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: false, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 0.85;
+            renderer.setClearColor(0x020206, 1);
+            renderer.shadowMap.enabled = !isMobile;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // ─── POST-PROCESSING ───
+            const composer = new EffectComposer(renderer);
+
+            const vignetteShader = {
+                uniforms: {
+                    tDiffuse: { value: null },
+                    darkness: { value: 1.4 },
+                    offset: { value: 1.2 },
+                    saturation: { value: 0.85 }
+                },
+                vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+                fragmentShader: `
+                    uniform sampler2D tDiffuse;
+                    uniform float darkness;
+                    uniform float offset;
+                    uniform float saturation;
+                    varying vec2 vUv;
+                    void main() {
+                        vec4 texel = texture2D(tDiffuse, vUv);
+                        float gray = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+                        texel.rgb = mix(vec3(gray), texel.rgb, saturation);
+                        texel.r *= 0.95;
+                        texel.b *= 1.05;
+                        vec2 uv = (vUv - vec2(0.5)) * vec2(offset);
+                        float vig = clamp(1.0 - dot(uv, uv), 0.0, 1.0);
+                        texel.rgb *= mix(1.0 - darkness, 1.0, vig);
+                        gl_FragColor = texel;
+                    }
+                `
+            };
+
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x020206, 0.018);
+
+            const camera = new THREE.PerspectiveCamera(35, canvas.offsetWidth / canvas.offsetHeight, 0.1, 500);
+            camera.position.set(6, 1.8, -6);
+            camera.lookAt(0, 0.5, 0);
+
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+
+            let bloomPass = null;
+            if (!isMobile) {
+                bloomPass = new UnrealBloomPass(new THREE.Vector2(canvas.offsetWidth / 2, canvas.offsetHeight / 2), 0.25, 0.6, 0.8);
+                composer.addPass(bloomPass);
+            }
+
+            const vignettePass = new ShaderPass(vignetteShader);
+            composer.addPass(vignettePass);
+
+            // ─── HDRI ───
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            pmremGenerator.compileEquirectangularShader();
+
+            new RGBELoader().load('assets/night.hdr', (hdrTexture) => {
+                const envMap = pmremGenerator.fromEquirectangular(hdrTexture).texture;
+                scene.environment = envMap;
+                scene.background = envMap;
+                scene.backgroundIntensity = 0.15;
+                scene.backgroundBlurriness = 0.3;
+                hdrTexture.dispose();
+                pmremGenerator.dispose();
+            });
+
+            // ═══════════ HIGHWAY ENVIRONMENT ═══════════
+
+            const roadWidth = 12;
+            const roadLength = 120;
+            const roadCanvas = document.createElement('canvas');
+            roadCanvas.width = 512;
+            roadCanvas.height = 2048;
+            const rctx = roadCanvas.getContext('2d');
+
+            rctx.fillStyle = '#1a1a1e';
+            rctx.fillRect(0, 0, 512, 2048);
+
+            for (let i = 0; i < 15000; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 2048;
+                const brightness = Math.random() * 25 + 10;
+                rctx.fillStyle = `rgba(${brightness},${brightness},${brightness + 5},0.3)`;
+                rctx.fillRect(x, y, Math.random() * 2 + 1, Math.random() * 2 + 1);
+            }
+
+            rctx.strokeStyle = '#cc9900';
+            rctx.lineWidth = 4;
+            rctx.setLineDash([60, 80]);
+            rctx.beginPath(); rctx.moveTo(256, 0); rctx.lineTo(256, 2048); rctx.stroke();
+            rctx.setLineDash([]);
+
+            rctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            rctx.lineWidth = 5;
+            rctx.beginPath(); rctx.moveTo(30, 0); rctx.lineTo(30, 2048); rctx.stroke();
+            rctx.beginPath(); rctx.moveTo(482, 0); rctx.lineTo(482, 2048); rctx.stroke();
+
+            const roadTexture = new THREE.CanvasTexture(roadCanvas);
+            roadTexture.wrapS = THREE.RepeatWrapping;
+            roadTexture.wrapT = THREE.RepeatWrapping;
+            roadTexture.repeat.set(1, 8);
+            roadTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+            const roadGeo = new THREE.PlaneGeometry(roadWidth, roadLength);
+            const roadMat = new THREE.MeshStandardMaterial({ map: roadTexture, roughness: 0.85, metalness: 0.05, envMapIntensity: 0.2 });
+            const road = new THREE.Mesh(roadGeo, roadMat);
+            road.rotation.x = -Math.PI / 2;
+            road.position.y = -0.01;
+            road.receiveShadow = true;
+            scene.add(road);
+
+            const wetGeo = new THREE.PlaneGeometry(roadWidth, roadLength);
+            const wetMat = new THREE.MeshPhysicalMaterial({ color: 0x111115, metalness: 0.8, roughness: 0.1, envMapIntensity: 0.6, transparent: true, opacity: 0.25, depthWrite: false });
+            const wetRoad = new THREE.Mesh(wetGeo, wetMat);
+            wetRoad.rotation.x = -Math.PI / 2;
+            wetRoad.position.y = 0.001;
+            wetRoad.receiveShadow = true;
+            scene.add(wetRoad);
+
+            const terrainMat = new THREE.MeshStandardMaterial({ color: 0x0c0f08, roughness: 0.95, metalness: 0 });
+            const terrainL = new THREE.Mesh(new THREE.PlaneGeometry(30, roadLength), terrainMat);
+            terrainL.rotation.x = -Math.PI / 2;
+            terrainL.position.set(-21, -0.02, 0);
+            scene.add(terrainL);
+            const terrainR = new THREE.Mesh(new THREE.PlaneGeometry(30, roadLength), terrainMat);
+            terrainR.rotation.x = -Math.PI / 2;
+            terrainR.position.set(21, -0.02, 0);
+            scene.add(terrainR);
+
+            const railMat = new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.9, roughness: 0.3 });
+            function createGuardrail(x, length) {
+                const group = new THREE.Group();
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, length), railMat);
+                rail.position.set(0, 0.55, 0);
+                group.add(rail);
+                const postCount = Math.floor(length / 4);
+                for (let i = 0; i < postCount; i++) {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), railMat);
+                    post.position.set(0, 0.35, -length / 2 + i * 4 + 2);
+                    group.add(post);
+                }
+                group.position.set(x, 0, 0);
+                scene.add(group);
+                return group;
+            }
+            createGuardrail(-6.5, roadLength);
+            createGuardrail(6.5, roadLength);
+
+            const lightPoleMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.7, roughness: 0.4 });
+
+            function createStreetLight(x, z) {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 6, 8), lightPoleMat);
+                pole.position.set(x, 3, z);
+                scene.add(pole);
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.05), lightPoleMat);
+                arm.position.set(x > 0 ? x - 0.7 : x + 0.7, 5.9, z);
+                scene.add(arm);
+                const lampGeo = new THREE.SphereGeometry(0.12, 8, 8);
+                const lampMat = new THREE.MeshBasicMaterial({ color: 0xffdd88 });
+                const lamp = new THREE.Mesh(lampGeo, lampMat);
+                lamp.position.set(x > 0 ? x - 1.4 : x + 1.4, 5.85, z);
+                scene.add(lamp);
+                const streetLight = new THREE.PointLight(0xffaa44, 15, 18, 1.5);
+                streetLight.position.set(x > 0 ? x - 1.4 : x + 1.4, 5.8, z);
+                scene.add(streetLight);
+                return streetLight;
+            }
+
+            const streetLights = [];
+            const streetSpacing = isMobile ? 50 : 30;
+            for (let z = -40; z <= 40; z += streetSpacing) {
+                streetLights.push(createStreetLight(-8, z));
+                streetLights.push(createStreetLight(8, z));
+            }
+
+            function addCityLight(x, y, z, color, size) {
+                const geo = new THREE.SphereGeometry(size, 6, 6);
+                const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7 });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(x, y, z);
+                scene.add(mesh);
+            }
+            for (let i = 0; i < (isMobile ? 8 : 20); i++) {
+                const side = Math.random() > 0.5 ? 1 : -1;
+                const x = side * (15 + Math.random() * 40);
+                const z = (Math.random() - 0.5) * 100;
+                const y = Math.random() * 3 + 0.3;
+                const colors = [0xffaa44, 0xff6633, 0xffffff, 0x88aaff, 0xC8102E];
+                addCityLight(x, y, z, colors[Math.floor(Math.random() * colors.length)], 0.05 + Math.random() * 0.15);
+            }
+
+            const horizonGeo = new THREE.PlaneGeometry(200, 15);
+            const horizonMat = new THREE.MeshBasicMaterial({ color: 0x0a0a1a, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+            const horizon = new THREE.Mesh(horizonGeo, horizonMat);
+            horizon.position.set(0, 4, -55);
+            scene.add(horizon);
+
+            // ═══════════ LIGHTING ═══════════
+
+            const ambientLight = new THREE.AmbientLight(0x112233, 0.5);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0x99aacc, 2.5);
+            keyLight.position.set(5, 12, 3);
+            scene.add(keyLight);
+
+            const carSpot = new THREE.SpotLight(0xffeedd, 200);
+            carSpot.position.set(2, 8, -1);
+            carSpot.angle = Math.PI / 3;
+            carSpot.penumbra = 0.9;
+            carSpot.decay = 1.3;
+            carSpot.castShadow = true;
+            carSpot.shadow.mapSize.set(1024, 1024);
+            carSpot.shadow.radius = 4;
+            carSpot.target.position.set(1.5, 0, 0);
+            scene.add(carSpot);
+            scene.add(carSpot.target);
+
+            const headlightL = new THREE.SpotLight(0xffeedd, 35);
+            headlightL.position.set(0.8, 0.4, 2.5);
+            headlightL.angle = Math.PI / 6;
+            headlightL.penumbra = 0.9;
+            headlightL.decay = 1.8;
+            headlightL.target.position.set(0, 0, 20);
+            scene.add(headlightL);
+            scene.add(headlightL.target);
+
+            const headlightR = new THREE.SpotLight(0xffeedd, 35);
+            headlightR.position.set(2.2, 0.4, 2.5);
+            headlightR.angle = Math.PI / 6;
+            headlightR.penumbra = 0.9;
+            headlightR.decay = 1.8;
+            headlightR.target.position.set(2, 0, 20);
+            scene.add(headlightR);
+            scene.add(headlightR.target);
+
+            const tailGlow = new THREE.PointLight(0xC8102E, 5, 8, 2);
+            tailGlow.position.set(1.5, 0.4, -2.5);
+            scene.add(tailGlow);
+
+            const fillLight = new THREE.SpotLight(0x335588, 15);
+            fillLight.position.set(-5, 3, 0);
+            fillLight.angle = Math.PI / 3;
+            fillLight.penumbra = 1;
+            fillLight.decay = 2;
+            scene.add(fillLight);
+
+            const fillOrange = new THREE.PointLight(0xffaa44, 4, 12, 2);
+            fillOrange.position.set(4, 3, 2);
+            scene.add(fillOrange);
+
+            // ═══════════ LOAD PORSCHE ═══════════
+
+            let carModel = null;
+
+            const dracoLoader = new DRACOLoader();
+            dracoLoader.setDecoderPath('assets/draco/');
+
+            const loader = new GLTFLoader();
+            loader.setDRACOLoader(dracoLoader);
+
+            loader.load('assets/porsche-gt3r.glb', (gltf) => {
+                carModel = gltf.scene;
+
+                const blackPaint = new THREE.MeshPhysicalMaterial({
+                    color: 0x0f0f0f, metalness: 0.9, roughness: 0.12,
+                    clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 3.0, reflectivity: 1.0
+                });
+                const chromeMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xff1a1a, metalness: 0.85, roughness: 0.12, envMapIntensity: 3.0
+                });
+                const glassMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x111122, metalness: 0, roughness: 0,
+                    transmission: 0.85, transparent: true, ior: 1.5, thickness: 0.2
+                });
+                const tireMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0, roughness: 0.9 });
+
+                carModel.traverse((child) => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+
+                        const origColor = child.material.color ? child.material.color.getHex() : 0;
+                        const origRoughness = child.material.roughness || 0.5;
+                        const isTransparent = child.material.transparent || (child.material.opacity !== undefined && child.material.opacity < 0.9);
+                        const isDark = origColor < 0x333333;
+                        const isVeryRough = origRoughness > 0.8;
+
+                        if (isTransparent) {
+                            child.material = glassMat;
+                        } else if (isVeryRough && isDark) {
+                            child.material = tireMat;
+                        } else if (!isDark && origRoughness < 0.3) {
+                            child.material = chromeMat;
+                        } else {
+                            child.material = blackPaint;
+                        }
+                    }
+                });
+
+                const box = new THREE.Box3().setFromObject(carModel);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const scale = 4.5 / maxDim;
+                carModel.scale.setScalar(scale);
+
+                const box2 = new THREE.Box3().setFromObject(carModel);
+                const center2 = box2.getCenter(new THREE.Vector3());
+                carModel.position.sub(center2);
+                carModel.position.y = -box2.min.y + 0.005;
+                carModel.position.x = 1.5;
+
+                scene.add(carModel);
+                startAnimation();
+            }, undefined, (err) => {
+                console.error('Model load error:', err);
+            });
+
+            // ═══════════ CAMERA + ANIMATION ═══════════
+
+            const cameraTargets = {
+                stage2: { pos: new THREE.Vector3(5, 1.3, -4), lookAt: new THREE.Vector3(1.5, 0.4, 0) },
+                stage3: { pos: new THREE.Vector3(-4, 1.1, 4), lookAt: new THREE.Vector3(1.5, 0.3, 0) },
+                stage4: { pos: new THREE.Vector3(4.5, 0.8, 5), lookAt: new THREE.Vector3(1.5, 0.5, 0) },
+                final:  { pos: new THREE.Vector3(5.5, 1.8, -5), lookAt: new THREE.Vector3(1.5, 0.3, 0) }
+            };
+
+            let currentCamPos = new THREE.Vector3(6, 1.8, -6);
+            let currentLookAt = new THREE.Vector3(1.5, 0.5, 0);
+            let targetCamPos = currentCamPos.clone();
+            let targetLookAt = currentLookAt.clone();
+
+            function setCameraTarget(stage) {
+                const t = cameraTargets[stage];
+                if (t) { targetCamPos.copy(t.pos); targetLookAt.copy(t.lookAt); }
+            }
+
+            let animationDone = false;
+            let timeouts = [];
+            let lightDimTarget = 1;
+
+            function clearAllTimeouts() { timeouts.forEach(t => clearTimeout(t)); timeouts = []; }
+            function schedule(fn, ms) { timeouts.push(setTimeout(fn, ms)); }
+
+            function endAnimation() {
+                if (animationDone) return;
+                animationDone = true;
+                clearAllTimeouts();
+                skipBtn.classList.add('hidden');
+
+                heroBranding.classList.remove('active');
+                heroBranding.classList.add('exit');
+                heroTextS2.classList.remove('active');
+                heroTextS3.classList.remove('active');
+                heroTextS4.classList.remove('active');
+
+                setCameraTarget('final');
+                lightDimTarget = 0.4;
+                heroGlow.classList.add('active');
+
+                setTimeout(() => {
+                    heroFinal.classList.add('active');
+                    scrollIndicator.classList.add('visible');
+                    canvas.classList.add('dimmed');
+                }, 600);
+            }
+
+            skipBtn.addEventListener('click', endAnimation);
+
+            function startAnimation() {
+                canvas.classList.add('visible');
+
+                schedule(() => { heroBranding.classList.add('active'); }, 300);
+                schedule(() => { heroBranding.classList.remove('active'); heroBranding.classList.add('exit'); }, 1800);
+                schedule(() => { setCameraTarget('stage2'); heroGlow.classList.add('active'); }, 2200);
+                schedule(() => { heroTextS2.classList.add('active'); }, 2600);
+                schedule(() => { heroTextS2.classList.remove('active'); }, 4600);
+                schedule(() => { setCameraTarget('stage3'); heroTextS3.classList.add('active'); }, 5000);
+                schedule(() => { heroTextS3.classList.remove('active'); }, 7000);
+                schedule(() => { setCameraTarget('stage4'); heroTextS4.classList.add('active'); }, 7400);
+                schedule(() => { heroTextS4.classList.remove('active'); }, 9400);
+                schedule(() => { endAnimation(); }, 9800);
+            }
+
+            // ─── RENDER LOOP ───
+            const clock = new THREE.Clock();
+
+            function render() {
+                requestAnimationFrame(render);
+
+                const delta = clock.getDelta();
+                const elapsed = clock.elapsedTime;
+                const lerpSpeed = 1.8 * delta;
+
+                currentCamPos.lerp(targetCamPos, lerpSpeed);
+                currentLookAt.lerp(targetLookAt, lerpSpeed);
+                camera.position.copy(currentCamPos);
+                camera.lookAt(currentLookAt);
+
+                streetLights.forEach((sl, i) => {
+                    sl.intensity = 15 + Math.sin(elapsed * 2 + i * 1.3) * 1.5;
+                });
+
+                const dim = lightDimTarget;
+                carSpot.intensity += (dim * 200 - carSpot.intensity) * lerpSpeed;
+                headlightL.intensity += (dim * 35 - headlightL.intensity) * lerpSpeed;
+                headlightR.intensity += (dim * 35 - headlightR.intensity) * lerpSpeed;
+                tailGlow.intensity += (dim * 5 - tailGlow.intensity) * lerpSpeed;
+
+                composer.render(delta);
+            }
+            render();
+
+            // ─── RESIZE ───
+            window.addEventListener('resize', () => {
+                const w = heroSection.offsetWidth;
+                const h = heroSection.offsetHeight;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+                composer.setSize(w, h);
+                if (bloomPass) bloomPass.resolution.set(w, h);
+            });
+
+            // ─── SCROLL FADE ───
+            window.addEventListener('scroll', () => {
+                if (!animationDone) return;
+                const scrollY = window.scrollY;
+                const heroH = heroSection.offsetHeight;
+                const progress = Math.min(scrollY / (heroH * 0.5), 1);
+                heroSection.style.opacity = String(1 - progress);
+            });
+        })();
+    </script>
+
+</body>
+</html>
